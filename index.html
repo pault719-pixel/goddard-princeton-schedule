@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Goddard School of Princeton — Staff Schedule</title>
+
+<!--
+=====================================================================
+  SETUP NOTES (read before deploying)
+=====================================================================
+  1. FIREBASE (for real-time, multi-device sync between admins & teachers)
+     - Create a free project at https://console.firebase.google.com
+     - Enable "Firestore Database" (start in production mode)
+     - In Project Settings > General, copy your web app config into
+       the FIREBASE_CONFIG object below (search "FIREBASE_CONFIG").
+     - In Firestore > Rules, use something like:
+         rules_version = '2';
+         service cloud.firestore {
+           match /databases/{database}/documents {
+             match /{document=**} {
+               allow read: if true;
+               allow write: if true; // app enforces the admin password client-side
+             }
+           }
+         }
+       (Tighten this further with Firebase Auth if you want server-side
+       enforcement of the admin password.)
+     - Without a valid config, the app automatically falls back to
+       browser localStorage so it still works for local testing —
+       it just won't sync across devices.
+
+  2. ADMIN PASSWORD
+     - Search for ADMIN_USERS below to set who can log in and their
+       passwords. Add, remove, or change entries as your staff changes.
+     - Teachers/parents get read-only view access automatically.
+       Only someone who enters the correct password can edit.
+
+  3. LOGO
+     - The Goddard School logo is embedded below as base64 so this
+       stays a single portable file.
+=====================================================================
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --navy-deep:#0f2038;
+    --navy:#16305a;
+    --navy-mid:#1e4173;
+    --navy-panel:#f4f6fa;
+    --gold:#c8a24c;
+    --gold-light:#e6cc8f;
+    --gold-dim:#a5843b;
+    --cream:#f7f4ec;
+    --paper:#ffffff;
+    --ink:#1b2433;
+    --ink-soft:#5b6472;
+    --line:#e2ddcf;
+    --green:#3f8f5f;
+    --red:#b8433c;
+    --radius:10px;
+    --shadow: 0 1px 2px rgba(15,32,56,.06), 0 8px 24px rgba(15,32,56,.08);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces',Georgia,serif;
+    letter-spacing:-0.01em;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    background:linear-gradient(180deg,var(--navy-deep),var(--navy) 85%);
+    color:#fff;
+    padding:18px 28px;
+    display:flex;
+    align-items:center;
+    gap:20px;
+    flex-wrap:wrap;
+    position:sticky;
+    top:0;
+    z-index:50;
+    box-shadow:var(--shadow);
+    border-bottom:3px solid var(--gold);
+  }
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand img{height:52px;width:auto;display:block;background:#fff;border-radius:10px;padding:4px;}
+  .brand-text h1{font-size:21px;margin:0;font-weight:600;color:#fff;line-height:1.15;}
+  .brand-text span{font-size:12.5px;color:var(--gold-light);letter-spacing:.06em;text-transform:uppercase;font-weight:600;}
+
+  .topbar-actions{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+
+  .btn{
+    appearance:none;border:1px solid transparent;border-radius:8px;
+    padding:9px 16px;font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;
+    cursor:pointer;transition:transform .12s ease, background .15s ease, box-shadow .15s ease;
+    display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-gold{background:var(--gold);color:var(--navy-deep);}
+  .btn-gold:hover{background:var(--gold-light);}
+  .btn-ghost{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.35);}
+  .btn-ghost:hover{background:rgba(255,255,255,.16);}
+  .btn-outline{background:transparent;color:var(--navy);border-color:var(--navy);}
+  .btn-outline:hover{background:var(--navy);color:#fff;}
+  .btn-danger{background:transparent;color:var(--red);border-color:var(--red);}
+  .btn-danger:hover{background:var(--red);color:#fff;}
+  .btn-sm{padding:6px 11px;font-size:12px;border-radius:6px;}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;}
+
+  .pill{
+    font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    padding:5px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;
+  }
+  .pill-view{background:rgba(255,255,255,.1);color:var(--gold-light);border:1px solid rgba(230,204,143,.4);}
+  .pill-admin{background:var(--gold);color:var(--navy-deep);}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+
+  /* ---------- control strip ---------- */
+  .control-strip{
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    padding:14px 28px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    flex-wrap:wrap;
+    position:sticky;
+    top:88px;
+    z-index:40;
+  }
+  .week-nav{display:flex;align-items:center;gap:8px;}
+  .week-nav .btn-icon{
+    width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--paper);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--navy);
+  }
+  .week-nav .btn-icon:hover{background:var(--navy-panel);}
+  .week-label{font-family:'Fraunces',serif;font-weight:600;font-size:15.5px;color:var(--navy-deep);min-width:190px;text-align:center;}
+
+  .day-tabs{display:flex;gap:6px;flex-wrap:wrap;}
+  .day-tab{
+    padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);
+    font-size:13px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:all .15s ease;
+  }
+  .day-tab .full-date{display:block;font-size:10.5px;font-weight:500;color:var(--ink-soft);opacity:.7;}
+  .day-tab.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .day-tab.active .full-date{color:var(--gold-light);opacity:1;}
+  .day-tab:hover:not(.active){border-color:var(--navy-mid);}
+  .day-tab.understaffed:not(.active)::after{content:" ⚠";color:var(--red);}
+
+  .strip-actions{margin-left:auto;display:flex;gap:8px;}
+
+  .sync-note{
+    font-size:11.5px;color:var(--ink-soft);display:flex;align-items:center;gap:6px;padding:14px 28px 0;
+  }
+  .sync-note .dot{width:6px;height:6px;background:var(--green);}
+  .sync-note.offline .dot{background:var(--gold-dim);}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 28px 60px;}
+  .coverage-banner{
+    display:flex;align-items:center;gap:10px;background:#fbeceb;border:1px solid #eecfcc;color:#7a2c26;
+    padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;margin-bottom:16px;
+  }
+  .coverage-banner.ok{background:#eaf5ee;border-color:#cfe8d8;color:#1f5c3a;}
+
+  .section-title{
+    display:flex;align-items:center;gap:10px;margin:28px 0 12px;
+  }
+  .section-title h2{font-size:17px;margin:0;color:var(--navy-deep);font-weight:600;}
+  .section-title .line{flex:1;height:1px;background:var(--line);}
+
+  /* ---------- schedule table ---------- */
+  .table-card{
+    background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow);
+    overflow:hidden;border:1px solid var(--line);
+  }
+  table.schedule{width:100%;border-collapse:collapse;}
+  table.schedule thead th{
+    background:var(--navy);color:#fff;text-align:left;padding:11px 14px;font-size:11.5px;
+    text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+  }
+  table.schedule thead th:first-child{border-top-left-radius:0;}
+  table.schedule tbody tr{border-bottom:1px solid var(--line);}
+  table.schedule tbody tr:last-child{border-bottom:none;}
+  table.schedule tbody tr:nth-child(even){background:#fbfaf6;}
+  table.schedule td{padding:12px 14px;vertical-align:top;font-size:13.5px;}
+
+  .classroom-cell{display:flex;align-items:center;gap:10px;min-width:132px;}
+  .classroom-cell .icon{
+    width:34px;height:34px;border-radius:8px;background:var(--navy-panel);
+    display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;
+    border:1px solid var(--line);
+  }
+  .classroom-cell .name{font-weight:700;color:var(--navy-deep);font-family:'Fraunces',serif;font-size:14.5px;line-height:1.25;}
+  .classroom-cell .name.alt-room-name{margin-top:2px;}
+  .classroom-cell .am-pm-label{font-size:9.5px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.04em;line-height:1.3;}
+  .classroom-cell .count{display:block;font-size:10.5px;color:var(--ink-soft);font-weight:500;margin-top:2px;}
+
+  .classroom-cell-dual{flex-direction:column;align-items:flex-start;gap:6px;}
+  .dual-name-row{display:flex;align-items:center;gap:8px;}
+  .icon-sm{width:26px;height:26px;font-size:13px;flex-shrink:0;border-radius:7px;background:var(--navy-panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;}
+
+  .shift-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px;}
+  .shift-row:last-child{margin-bottom:0;}
+  .shift-time{color:var(--gold-dim);font-weight:700;font-variant-numeric:tabular-nums;min-width:52px;}
+  .shift-name{font-weight:600;color:var(--ink);}
+  .shift-cover{color:var(--ink-soft);font-size:12px;}
+  .empty-slot{color:#b7bcc4;font-style:italic;font-size:12.5px;}
+
+  .notes-text{font-size:12.5px;color:var(--ink-soft);font-style:italic;}
+  .notes-text.has-note{color:var(--red);font-weight:600;font-style:normal;}
+
+  input.inline-input, select.inline-select{
+    font-family:'Inter',sans-serif;font-size:12.5px;padding:5px 7px;border:1px solid var(--line);
+    border-radius:6px;background:#fff;color:var(--ink);width:100%;
+  }
+  input.inline-input:focus, select.inline-select:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold);}
+  .shift-edit-row{display:grid;grid-template-columns:1fr 62px 62px 1fr 55px 24px;gap:4px;margin-bottom:6px;align-items:center;}
+  .shift-edit-row input{width:100%;}
+  .remove-x{
+    width:22px;height:22px;border-radius:5px;border:1px solid var(--line);background:#fff;color:var(--red);
+    cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;
+  }
+  .remove-x:hover{background:var(--red);color:#fff;}
+  .add-shift-btn{
+    font-size:11.5px;font-weight:600;color:var(--navy-mid);background:none;border:1px dashed var(--line);
+    border-radius:6px;padding:5px 9px;cursor:pointer;margin-top:2px;
+  }
+  .add-shift-btn:hover{background:var(--navy-panel);border-color:var(--navy-mid);}
+  textarea.notes-edit{
+    width:100%;min-height:44px;font-family:'Inter',sans-serif;font-size:12.5px;padding:6px 8px;
+    border:1px solid var(--line);border-radius:6px;resize:vertical;
+  }
+
+  /* ---------- side panels ---------- */
+  .panels{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px;}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;}
+  .panel h3{
+    font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--navy-deep);
+    margin:0 0 12px;padding-bottom:9px;border-bottom:2px solid var(--gold-light);font-family:'Inter',sans-serif;font-weight:800;
+  }
+  .panel-list{list-style:none;margin:0;padding:0;flex:1;}
+  .panel-list li{
+    display:flex;align-items:baseline;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px;
+  }
+  .panel-list li:last-child{border-bottom:none;}
+  .panel-list .p-name{font-weight:700;color:var(--ink);}
+  .panel-list .p-detail{color:var(--ink-soft);font-size:12px;}
+  .panel-list .p-remove{margin-left:auto;}
+  .panel-empty{color:#b7bcc4;font-size:12.5px;font-style:italic;padding:6px 0;}
+  .panel-add{display:flex;gap:5px;margin-top:10px;}
+  .panel-add input{flex:1;min-width:0;}
+
+  /* absence add-form (Requested Off / Call Outs) */
+  .absence-add{display:none;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);}
+  .absence-add select, .absence-add input{width:100%;}
+  .abs-partial-fields{display:none;gap:6px;flex-wrap:wrap;}
+  .abs-partial-fields select{flex:1;min-width:0;}
+
+  /* red/green coverage-alert states, shown inline in the schedule grid */
+  .cell-alert{background:#fbeceb;color:var(--red);font-weight:700;border-radius:6px;padding:4px 8px;font-size:12px;margin-bottom:4px;}
+  .cell-resolved{background:#eaf5ee;color:var(--green);font-weight:700;border-radius:6px;padding:4px 8px;font-size:12px;margin-bottom:4px;}
+  .cell-alert-admin{background:#fbeceb;border:1px solid #eecfcc;color:var(--red);border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;margin-bottom:6px;}
+  .cell-alert-admin.resolved{background:#eaf5ee;border-color:#cfe8d8;color:var(--green);}
+  .cell-alert-admin select{margin-top:4px;font-weight:500;}
+
+  tr.classroom-alert-row{background:#fdf1f0 !important;}
+  tr.classroom-alert-row:nth-child(even){background:#fce8e7 !important;}
+  tr.classroom-alert-row .classroom-cell .icon{background:#fbeceb;border-color:var(--red);}
+  tr.classroom-alert-row .classroom-cell .name{color:var(--red);}
+  tr.classroom-alert-row .classroom-cell .count{color:var(--red);font-weight:700;}
+
+  /* double-booking conflicts get their own amber color, distinct from the
+     red "needs coverage" alerts, since they're a different kind of problem */
+  tr.classroom-conflict-row{background:#fdf6e8 !important;}
+  tr.classroom-conflict-row:nth-child(even){background:#fbeecb !important;}
+  .cell-conflict{background:#fdf0d5;color:#8a5a10;font-weight:700;border-radius:6px;padding:4px 8px;font-size:12px;margin-bottom:4px;}
+  .cell-conflict-admin{background:#fdf0d5;border:1px solid #f0d9a8;color:#8a5a10;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;margin-bottom:6px;}
+  .coverage-banner.conflict{background:#fdf0d5;border-color:#f0d9a8;color:#8a5a10;}
+
+  /* ---------- office personnel ---------- */
+  .office-table{width:100%;border-collapse:collapse;margin-top:8px;}
+
+  .shift-time-row{display:grid;grid-template-columns:1fr 14px 1fr 22px;gap:4px;align-items:center;margin-bottom:8px;}
+  .shift-time-row .time-dash{text-align:center;color:var(--ink-soft);font-weight:700;}
+  select.time-select{font-size:12px;padding:5px 4px;}
+  .break-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px;}
+  .office-table td{padding:6px 0;font-size:13px;border-bottom:1px dashed var(--line);}
+  .office-table tr:last-child td{border-bottom:none;}
+  .office-table .p-name{font-weight:700;}
+
+  /* ---------- modal ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(15,32,56,.55);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{background:#fff;border-radius:12px;padding:26px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+  .modal h3{margin:0 0 6px;font-size:18px;color:var(--navy-deep);}
+  .modal p{margin:0 0 16px;font-size:13px;color:var(--ink-soft);}
+  .modal input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:10px;}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;}
+  .modal-error{color:var(--red);font-size:12.5px;margin:-4px 0 10px;display:none;}
+
+  .footer-note{text-align:center;color:var(--ink-soft);font-size:11.5px;margin-top:30px;padding-top:16px;border-top:1px solid var(--line);}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--navy-deep);color:#fff;padding:11px 20px;border-radius:8px;font-size:13px;font-weight:600;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:all .25s ease;z-index:300;
+    display:flex;align-items:center;gap:8px;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.err{background:var(--red);}
+
+  @media (max-width:1100px){
+    .panels{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:720px){
+    .topbar{padding:14px 16px;}
+    .control-strip{padding:12px 16px;position:static;}
+    .wrap{padding:16px 16px 40px;}
+    .panels{grid-template-columns:1fr;}
+    .shift-edit-row{grid-template-columns:1fr;gap:4px;}
+    .shift-time-row{grid-template-columns:1fr 1fr;}
+    .break-row{grid-template-columns:1fr;}
+  }
+
+  /* ---------- print ---------- */
+  @media print{
+    @page{ size: portrait; margin: 0; }
+
+    html{background:#fff;height:100%;}
+    body{background:#fff;font-size:13px;height:100%;padding:8mm;box-sizing:border-box;}
+    .topbar, .control-strip, .sync-note, .no-print, .toast, .modal-overlay{display:none !important;}
+    #printClip{margin:0 auto;}
+    .wrap{padding:0;max-width:100%;display:flex;flex-direction:column;min-height:100%;}
+
+    .section-title{margin:16px 0 9px;}
+    .section-title h2{font-size:14.5px;color:var(--navy);}
+    .section-title .line{background:var(--navy);height:1.5px;}
+
+    .coverage-banner{border:1.5px solid var(--navy) !important;padding:8px 14px;font-size:11.5px;margin-bottom:10px;background:#fff !important;color:var(--navy) !important;}
+
+    .table-card{box-shadow:none;border:2px solid var(--navy);}
+    table.schedule{border-collapse:collapse;width:100%;}
+    table.schedule thead th{
+      background:var(--navy) !important;color:#fff !important;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      padding:9px 12px;font-size:10.5px;border:1px solid var(--navy);
+    }
+    table.schedule tbody tr{border-bottom:1px solid var(--navy);}
+    table.schedule tbody tr:nth-child(even){background:#f4f6fa !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    table.schedule td{padding:9px 12px;font-size:11px;border-right:1px solid var(--navy);}
+    table.schedule td:last-child{border-right:none;}
+
+    .classroom-cell{gap:8px;min-width:0;}
+    .classroom-cell .icon{width:26px;height:26px;font-size:14px;border:1px solid var(--navy);background:#fff;border-radius:6px;}
+    .icon-sm{width:18px;height:18px;font-size:10px;border:1px solid var(--navy);background:#fff;}
+    .classroom-cell-dual{gap:3px;}
+    .classroom-cell .name{font-size:12px;}
+    .classroom-cell .am-pm-label{font-size:7.5px;}
+    .classroom-cell .count{display:none;}
+    tr.classroom-alert-row .classroom-cell .count{display:block !important;font-size:9.5px;color:var(--red) !important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+
+    tr.classroom-alert-row{background:#fdf1f0 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    tr.classroom-alert-row:nth-child(even){background:#fbe4e3 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    tr.classroom-conflict-row{background:#fdf6e8 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    tr.classroom-conflict-row:nth-child(even){background:#fbeecb !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .cell-alert{background:#fbeceb !important;color:#b8433c !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .cell-conflict{background:#fdf0d5 !important;color:#8a5a10 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .cell-resolved{background:#eaf5ee !important;color:#1f5c3a !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+
+    .shift-row{font-size:11px;margin-bottom:4px;gap:6px;}
+    .shift-time{min-width:38px;}
+    .empty-slot, .notes-text{font-size:10.5px;}
+
+    .panels{grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px;}
+    .panel{box-shadow:none;border:2px solid var(--navy);padding:12px;break-inside:avoid;}
+    .panel h3{font-size:10.5px;border-bottom:1.5px solid var(--navy);margin-bottom:8px;padding-bottom:6px;color:var(--navy);}
+    .panel-list li{padding:4px 0;font-size:10.5px;border-bottom:1px dashed var(--navy);}
+    .panel-empty{font-size:10.5px;}
+
+    .office-panel{max-width:none;margin-top:16px;}
+    .office-table td{padding:5px 0;font-size:11px;border-bottom:1px dashed var(--navy);}
+
+    .print-header{display:flex !important;align-items:center;gap:12px;margin-bottom:10px;border-bottom:2.5px solid var(--navy);padding-bottom:8px;}
+    .print-header img{height:42px;}
+    .print-header h1{font-size:16.5px;margin:0;font-family:'Fraunces',serif;color:var(--navy);}
+    .print-header .pdate{font-size:11px;color:var(--navy);margin-top:2px;}
+
+    .footer-note{display:none;}
+  }
+  .print-header{display:none;}
+</style>
+</head>
+<body>
+
+<div class="print-header">
+  <img src="data:image/png;base64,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" alt="Goddard School logo">
+  <div>
+    <h1>The Goddard School of Princeton — Staff Schedule</h1>
+    <div class="pdate" id="printDateLabel"></div>
+  </div>
+</div>
+
+<header class="topbar no-print">
+  <div class="brand">
+    <a href="https://goddardportal.netlify.app/" class="btn btn-ghost" id="portalBackBtn" style="flex-shrink:0;text-decoration:none;">← Staff Portal</a>
+    <img src="data:image/png;base64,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" alt="The Goddard School logo">
+    <div class="brand-text">
+      <span>The Goddard School</span>
+      <h1>Princeton — Staff Schedule</h1>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span class="pill pill-view" id="modePill"><span class="dot"></span>Viewing</span>
+    <button class="btn btn-ghost" id="printBtn">🖨️ Print / Download PDF</button>
+    <button class="btn btn-ghost" id="staffBtn" style="display:none;">👥 Manage Staff</button>
+    <button class="btn btn-ghost" id="notesBtn" style="display:none;">📝 My Notes</button>
+    <button class="btn btn-ghost" id="previewBtn" style="display:none;">👁️ View Read-Only</button>
+    <button class="btn btn-gold" id="returnAdminBtn" style="display:none;">↩️ Return to Admin</button>
+    <button class="btn btn-gold" id="loginBtn">🔒 Admin Login</button>
+    <button class="btn btn-outline" id="saveBtn" style="display:none;background:#fff;">💾 Save Changes</button>
+    <button class="btn btn-danger" id="logoutBtn" style="display:none;">Log Out</button>
+  </div>
+</header>
+
+<div class="control-strip no-print">
+  <div class="week-nav">
+    <button class="btn-icon" id="prevWeek">‹</button>
+    <span class="week-label" id="weekLabel">Week of —</span>
+    <button class="btn-icon" id="nextWeek">›</button>
+  </div>
+  <div class="day-tabs" id="dayTabs"></div>
+  <div class="strip-actions">
+    <button class="btn btn-outline btn-sm" id="dupBtn" style="display:none;" title="Copy this day's schedule to another day">📋 Copy Day To…</button>
+    <button class="btn btn-outline btn-sm" id="dupWeekBtn" style="display:none;" title="Copy this whole week to another week">📆 Copy Week To…</button>
+    <button class="btn btn-outline btn-sm" id="undoDayBtn" style="display:none;" disabled title="Undo the last change made to this day">↩️ Undo Last Change</button>
+  </div>
+</div>
+<div class="sync-note no-print" id="syncNote"><span class="dot"></span> <span id="syncText">Connecting…</span></div>
+
+<div id="printClip">
+<div class="wrap">
+
+  <div class="coverage-banner" id="coverageBanner" style="display:none;"></div>
+  <div class="coverage-banner conflict" id="doubleBookingBanner" style="display:none;"></div>
+
+  <div class="section-title">
+    <h2 id="classroomsHeading">Classroom Coverage</h2>
+    <div class="line"></div>
+  </div>
+
+  <div class="table-card">
+    <table class="schedule">
+      <thead>
+        <tr>
+          <th style="width:16%;">Classroom</th>
+          <th style="width:36%;">Teacher Schedule</th>
+          <th style="width:28%;">Break Coverage</th>
+          <th style="width:20%;">Notes</th>
+        </tr>
+      </thead>
+      <tbody id="scheduleBody"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title">
+    <h2>Requested Off, Cooks, Support &amp; Office</h2>
+    <div class="line"></div>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <h3>Requested Off</h3>
+      <ul class="panel-list" id="list-requestedOff"></ul>
+      <div class="absence-add no-print" data-section="requestedOff">
+        <select class="inline-select abs-name"></select>
+        <select class="inline-select abs-scope">
+          <option value="full">Full day</option>
+          <option value="partial">Partial day</option>
+        </select>
+        <div class="abs-partial-fields">
+          <select class="inline-select abs-partial-type">
+            <option value="afternoon">Off in the afternoon</option>
+            <option value="morning">Off in the morning</option>
+          </select>
+          <select class="inline-select abs-partial-time"></select>
+        </div>
+        <input type="text" class="inline-input abs-note" placeholder="Note (optional)">
+        <button class="btn btn-outline btn-sm abs-add-btn">+ Add</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Call Outs</h3>
+      <ul class="panel-list" id="list-callOuts"></ul>
+      <div class="absence-add no-print" data-section="callOuts">
+        <select class="inline-select abs-name"></select>
+        <select class="inline-select abs-scope">
+          <option value="full">Full day</option>
+          <option value="partial">Partial day</option>
+        </select>
+        <div class="abs-partial-fields">
+          <select class="inline-select abs-partial-type">
+            <option value="afternoon">Off in the afternoon</option>
+            <option value="morning">Off in the morning</option>
+          </select>
+          <select class="inline-select abs-partial-time"></select>
+        </div>
+        <input type="text" class="inline-input abs-note" placeholder="Note (optional)">
+        <button class="btn btn-outline btn-sm abs-add-btn">+ Add</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Support / Availability</h3>
+      <ul class="panel-list" id="list-support"></ul>
+      <div class="panel-add no-print" data-section="support">
+        <input type="text" placeholder="Madison — 7:30-1:30" class="add-input">
+        <button class="btn btn-outline btn-sm add-btn">+</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Cooks</h3>
+      <ul class="panel-list" id="list-cooks"></ul>
+      <div class="panel-add no-print" data-section="cooks">
+        <input type="text" placeholder="7:30 Nicole" class="add-input">
+        <button class="btn btn-outline btn-sm add-btn">+</button>
+      </div>
+
+      <h3 style="margin-top:16px;">Bus Schedule</h3>
+      <div id="busScheduleBody"></div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <h2>Office Personnel</h2>
+    <div class="line"></div>
+  </div>
+  <div class="panel office-panel">
+    <table class="office-table" id="officeTable"></table>
+    <div class="panel-add no-print" style="margin-top:12px;">
+      <input type="text" placeholder="Name" class="add-input" id="officeNameInput" style="max-width:140px;">
+      <input type="text" placeholder="9:30 M &amp; Tu, 6:30 W &amp; Th Alt Fri" class="add-input" id="officeScheduleInput">
+      <button class="btn btn-outline btn-sm" id="officeAddBtn">+</button>
+    </div>
+  </div>
+
+  <div class="footer-note">The Goddard School of Princeton · Staff Schedule tool · Teachers &amp; families have view access · Only administrators can edit</div>
+</div>
+</div>
+
+<div class="modal-overlay no-print" id="loginModal">
+  <div class="modal">
+    <h3>Administrator Login</h3>
+    <p>Select your name and enter your password to edit the schedule. Everyone else can view without logging in.</p>
+    <select id="adminNameInput" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:10px;font-family:'Inter',sans-serif;"></select>
+    <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password">
+    <div class="modal-error" id="loginError">Incorrect name/password combination. Please try again.</div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelLogin">Cancel</button>
+      <button class="btn btn-gold" id="confirmLogin">Log In</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="copyModal">
+  <div class="modal">
+    <h3>Copy Day To…</h3>
+    <p>Copy <strong id="copyFromLabel">Monday</strong>'s full schedule onto another day. This will overwrite that day's current data.</p>
+    <p style="font-size:11.5px;color:var(--ink-soft);margin:0 0 6px;">Quick pick — another day this week:</p>
+    <div id="copyDayOptions" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
+    <p style="font-size:11.5px;color:var(--ink-soft);margin:0 0 6px;">Or copy to any specific date:</p>
+    <input type="date" id="copyDayTarget">
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelCopy">Cancel</button>
+      <button class="btn btn-gold" id="confirmCopyDayDate">Copy to That Date</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="copyWeekModal">
+  <div class="modal">
+    <h3>Copy Week To…</h3>
+    <p>Copy the entire current week (<strong id="copyWeekFromLabel"></strong>) onto another week. This overwrites all 5 days in the destination week.</p>
+    <input type="date" id="copyWeekTarget">
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="cancelCopyWeek">Cancel</button>
+      <button class="btn btn-gold" id="confirmCopyWeek">Copy Week</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="staffModal">
+  <div class="modal" style="max-width:480px;">
+    <h3>Manage Staff</h3>
+    <p>Add or remove teachers, and see how often each has called out. Call-out counts increase automatically whenever an admin logs a Call Out for that person.</p>
+    <div id="staffList" style="max-height:320px;overflow:auto;margin-bottom:14px;"></div>
+    <div style="display:flex;gap:6px;">
+      <input type="text" id="newStaffName" placeholder="New teacher name" style="flex:1;margin-bottom:0;">
+      <button class="btn btn-gold btn-sm" id="addStaffBtn">+ Add</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="undoStaffBtn" disabled>↩️ Undo Last Change</button>
+      <button class="btn btn-outline" id="closeStaffModal">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="notesModal">
+  <div class="modal" style="max-width:420px;">
+    <h3>My Notes</h3>
+    <p>Private notes just for you — saved automatically as you type, and only visible when you're logged in as yourself.</p>
+    <textarea id="myNoteTextarea" placeholder="Jot anything down…" style="width:100%;min-height:180px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-family:'Inter',sans-serif;font-size:13.5px;resize:vertical;"></textarea>
+    <div id="noteSavedTag" style="font-size:11px;color:var(--ink-soft);margin-top:6px;height:14px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="deleteNoteBtn">Delete</button>
+      <button class="btn btn-outline" id="clearNoteBtn">Clear</button>
+      <button class="btn btn-gold" id="closeNotesModal">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase (compat SDK) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+/* =====================================================================
+   CONFIGURATION — edit these two things before deploying
+===================================================================== */
+const ADMIN_USERS = {
+  "Becky":  "P@ssword1",
+  "Olivia": "P@ssword1"
+  // Add more admins here as "Name": "Password" — teachers/families still
+  // get view-only access automatically without any login at all.
+};
+
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDf9e_uEX4y1IVjSFVTJLdgGb8DJ-sz4Wk",
+  authDomain: "goddard-schedule.firebaseapp.com",
+  projectId: "goddard-schedule",
+  storageBucket: "goddard-schedule.firebasestorage.app",
+  messagingSenderId: "135448058377",
+  appId: "1:135448058377:web:f60186606ae69f709bb6d8",
+  measurementId: "G-8G8DLVY4PN"
+};
+/* ===================================================================== */
+
+// Safe storage wrappers — never throw in sandboxed / file:// / iframe contexts
+const safeStorage = (() => {
+  const mem = {};
+  function get(store, key) {
+    try { return store.getItem(key); }
+    catch (e) { return mem[key] ?? null; }
+  }
+  function set(store, key, val) {
+    try { store.setItem(key, val); }
+    catch (e) { mem[key] = String(val); }
+  }
+  function remove(store, key) {
+    try { store.removeItem(key); }
+    catch (e) { delete mem[key]; }
+  }
+  return {
+    getItem: key => get(localStorage, key),
+    setItem: (key, val) => set(localStorage, key, val),
+    removeItem: key => remove(localStorage, key),
+    sessionGet: key => get(sessionStorage, key),
+    sessionSet: (key, val) => set(sessionStorage, key, val),
+    sessionRemove: key => remove(sessionStorage, key)
+  };
+})();
+
+const CLASSROOMS = [
+  {name:"Chicks",      icon:"🐥"},
+  {name:"Ducklings",   icon:"🦆"},
+  {name:"Bunnies",     icon:"🐰"},
+  {name:"HoneyBees",   icon:"🐝"},
+  {name:"Doves",       icon:"🕊️"},
+  {name:"Longhorns",   icon:"🐂"},
+  {name:"Mustangs",    icon:"🐎"},
+  {name:"Llamas",      icon:"🦙"},
+  {name:"Ponies",      icon:"🐴"},
+  {name:"Lambs",       icon:"🐑", altName:"Owls", altIcon:"🦉"}
+];
+
+// Teacher roster — shown in the name / break-coverage dropdowns throughout
+// the schedule. Add, remove, or rename staff here as your team changes.
+// (This is only the seed list used the very first time the app runs —
+// after that, the live roster lives in Firestore/localStorage and is
+// managed from the "Manage Staff" admin panel.)
+const TEACHERS = [
+  "Amber","Chelsea","Madison","Rosie","Aila","Nikitha","Tylah","Hannah",
+  "Krystyna","Savannah","Sami","Eunice","Autumn","Melody","Thelma","Lexi",
+  "Sumayah","Makayla","Tish","Bri","Jeimmy","Nicole","Cesar","Becky","Olivia"
+];
+
+// Working-time picker options, 15-minute increments, 6:00 AM–7:00 PM.
+const TIME_OPTIONS = (function(){
+  const out = [];
+  let hour = 6, minute = 0;
+  const totalSteps = (19 - 6) * 4 + 1; // 6:00 AM through 7:00 PM
+  for(let i=0;i<totalSteps;i++){
+    let h12 = hour % 12; if(h12===0) h12 = 12;
+    const mm = String(minute).padStart(2,'0');
+    out.push(`${h12}:${mm} ${hour<12?'AM':'PM'}`);
+    minute += 15;
+    if(minute===60){ minute=0; hour+=1; }
+  }
+  return out;
+})();
+
+// Break Coverage now uses a custom time (same 15-minute picker as shift
+// start/end) rather than two fixed windows — admins can pick any time.
+
+const DAYS = [
+  {key:"monday",    label:"Mon"},
+  {key:"tuesday",   label:"Tue"},
+  {key:"wednesday", label:"Wed"},
+  {key:"thursday",  label:"Thu"},
+  {key:"friday",    label:"Fri"}
+];
+
+const LIST_SECTIONS = ["requestedOff","cooks","support","callOuts"]; // kept for reference; see SIMPLE_LIST_SECTIONS / ABSENCE_SECTIONS below
+
+let isAdmin = false;
+let currentWeekStart = getMonday(new Date());
+let currentDay = DAYS[ (new Date().getDay()+6)%7 < 5 ? (new Date().getDay()+6)%7 : 0 ].key;
+let weekData = null;
+let unsubscribe = null;
+let db = null;
+let useFirestore = false;
+let copyFromDay = null;
+
+// Staff roster (dynamic — admins can add/remove teachers and track call-outs)
+let staffRoster = TEACHERS.map(name=>({name, calloutCount:0}));
+let unsubscribeRoster = null;
+
+// Per-admin private notes
+let currentAdminName = "";
+let myNoteText = "";
+let unsubscribeNote = null;
+let noteSaveTimer = null;
+
+/* ---------- date helpers ---------- */
+function getMonday(d){
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = date.getDate() - day + (day===0?-6:1);
+  date.setDate(diff);
+  date.setHours(0,0,0,0);
+  return date;
+}
+function fmtDate(d){ return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function isoWeekKey(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function dayDate(dayKey){
+  const idx = DAYS.findIndex(d=>d.key===dayKey);
+  const d = new Date(currentWeekStart);
+  d.setDate(d.getDate()+idx);
+  return d;
+}
+
+/* ---------- default empty week ---------- */
+function emptyDay(){
+  const classrooms = {};
+  CLASSROOMS.forEach(c=>{
+    classrooms[c.name] = { shifts: [], notes: "" };
+  });
+  return {
+    classrooms,
+    requestedOff: [],
+    cooks: [],
+    support: [],
+    callOuts: [],
+    officePersonnel: [
+      {name:"Becky", schedule:"9:30 M & Tu, 6:30 W & Th, Alt Fri"},
+      {name:"Olivia", schedule:"9:30-6:30"}
+    ],
+    busSchedule: { bus1: "", bus2: "" }
+  };
+}
+function seedMonday(){
+  const d = emptyDay();
+  d.classrooms["Chicks"] = {
+    shifts: [
+      {name:"Amber",    startTime:"6:30 AM", endTime:"2:30 PM", breakTime:"2:30 PM",  breakCoverName:""},
+      {name:"Chelsea",  startTime:"8:00 AM", endTime:"5:00 PM", breakTime:"12:30 PM", breakCoverName:"Amber"}
+    ],
+    notes: "Jeimmy Off MON"
+  };
+  d.classrooms["Ducklings"] = {
+    shifts: [
+      {name:"Rosie", startTime:"7:00 AM", endTime:"4:00 PM", breakTime:"11:00 AM", breakCoverName:"Amber"}
+    ],
+    notes: ""
+  };
+  d.classrooms["Bunnies"] = {
+    shifts: [
+      {name:"Nikitha", startTime:"8:30 AM", endTime:"5:30 PM", breakTime:"1:30 PM",  breakCoverName:"Amber"},
+      {name:"Tylah",   startTime:"6:30 AM", endTime:"3:30 PM", breakTime:"11:00 AM", breakCoverName:"Aila"}
+    ],
+    notes: ""
+  };
+  d.classrooms["HoneyBees"] = {
+    shifts: [
+      {name:"Krystyna", startTime:"8:00 AM", endTime:"5:00 PM", breakTime:"12:30 PM", breakCoverName:"Hannah"},
+      {name:"Hannah",   startTime:"8:30 AM", endTime:"5:30 PM", breakTime:"1:30 PM",  breakCoverName:"Krystyna"}
+    ],
+    notes: ""
+  };
+  d.classrooms["Doves"] = {
+    shifts: [
+      {name:"Savannah", startTime:"8:30 AM", endTime:"5:30 PM", breakTime:"12:30 PM", breakCoverName:"Sami"},
+      {name:"Sami",     startTime:"9:00 AM", endTime:"6:00 PM", breakTime:"1:30 PM",  breakCoverName:"Savannah"}
+    ],
+    notes: ""
+  };
+  d.classrooms["Longhorns"] = {
+    shifts: [
+      {name:"Autumn", startTime:"9:30 AM", endTime:"6:30 PM", breakTime:"1:30 PM", breakCoverName:"Thelma"},
+      {name:"Thelma", startTime:"8:00 AM", endTime:"4:00 PM", breakTime:"",        breakCoverName:""}
+    ],
+    notes: ""
+  };
+  d.classrooms["Mustangs"] = {
+    shifts: [
+      {name:"Melody", startTime:"8:30 AM", endTime:"5:30 PM", breakTime:"1:30 PM",  breakCoverName:"Eunice"},
+      {name:"Eunice", startTime:"8:00 AM", endTime:"5:00 PM", breakTime:"12:30 PM", breakCoverName:"Melody"}
+    ],
+    notes: ""
+  };
+  d.classrooms["Llamas"] = {
+    shifts: [
+      {name:"Lexi",    startTime:"9:00 AM", endTime:"6:00 PM",  breakTime:"1:30 PM",  breakCoverName:"Sumayah"},
+      {name:"Sumayah", startTime:"8:00 AM", endTime:"4:45 PM",  breakTime:"12:30 PM", breakCoverName:"Lexi"}
+    ],
+    notes: ""
+  };
+  d.classrooms["Ponies"] = {
+    shifts: [
+      {name:"Tish", startTime:"7:30 AM", endTime:"4:30 PM", breakTime:"11:00 AM", breakCoverName:"Madison"}
+    ],
+    notes: ""
+  };
+  d.classrooms["Lambs"] = {
+    shifts: [
+      {name:"Bri", startTime:"9:30 AM", endTime:"6:30 PM", breakTime:"12:30 PM", breakCoverName:"Madison"}
+    ],
+    notes: ""
+  };
+
+  d.requestedOff = [
+    {name:"Jeimmy", scope:"full", partialType:"", time:"", note:"", coveredBy:""}
+  ];
+  d.cooks = ["7:30 Nicole", "7:30 Cesar"];
+  d.support = [
+    "Madison — 7:30-1:30",
+    "Aila (off @ 12) — 7:00-12:00 on Mondays",
+    "Hannah — Any Hours M-W ONLY"
+  ];
+  d.callOuts = [];
+  d.officePersonnel = [
+    {name:"Becky",   schedule:"9:30 M & Tu, 6:30 W & Th, Alt Fri"},
+    {name:"Olivia",  schedule:"9:30-6:30"}
+  ];
+  return d;
+}
+
+function emptyWeek(){
+  const w = {};
+  DAYS.forEach(d=> w[d.key] = d.key === "monday" ? seedMonday() : emptyDay());
+  return w;
+}
+
+/* ---------- Firebase init ---------- */
+function initFirebase(){
+  try{
+    if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === "YOUR_API_KEY"){
+      throw new Error("not configured");
+    }
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    useFirestore = true;
+    setSyncStatus(true, "Live — synced with Firebase");
+  }catch(e){
+    useFirestore = false;
+    setSyncStatus(false, "Local demo mode — connect Firebase for multi-device sync (see setup notes in file)");
+  }
+}
+function setSyncStatus(ok, text){
+  const note = document.getElementById('syncNote');
+  note.classList.toggle('offline', !ok);
+  document.getElementById('syncText').textContent = text;
+}
+
+/* ---------- staff roster (shared, live) ---------- */
+function getRosterNames(){ return staffRoster.map(s=>s.name).sort((a,b)=> a.localeCompare(b)); }
+
+function loadRoster(){
+  if(useFirestore){
+    unsubscribeRoster = db.collection('goddard-meta').doc('staff').onSnapshot(snap=>{
+      if(snap.exists && Array.isArray(snap.data().roster) && snap.data().roster.length){
+        staffRoster = snap.data().roster;
+      }else{
+        staffRoster = TEACHERS.map(name=>({name, calloutCount:0}));
+        persistRoster();
+      }
+      renderAll();
+      renderStaffModal();
+    }, err=>{
+      console.error(err);
+    });
+  }else{
+    try{
+      const raw = safeStorage.getItem('goddard-staff-roster');
+      staffRoster = raw ? JSON.parse(raw) : TEACHERS.map(name=>({name, calloutCount:0}));
+    }catch(e){
+      staffRoster = TEACHERS.map(name=>({name, calloutCount:0}));
+    }
+    renderAll();
+    renderStaffModal();
+  }
+}
+function persistRoster(){
+  if(useFirestore){
+    db.collection('goddard-meta').doc('staff').set({roster: staffRoster})
+      .catch(err=>{ console.error(err); toast('Could not save staff changes', true); });
+  }else{
+    safeStorage.setItem('goddard-staff-roster', JSON.stringify(staffRoster));
+  }
+}
+
+/* ---------- undo: staff roster (add/remove employees, call-out counts) ---------- */
+let staffRosterHistory = [];
+const STAFF_UNDO_DEPTH = 20;
+function snapshotStaffRoster(){
+  staffRosterHistory.push(JSON.parse(JSON.stringify(staffRoster)));
+  if(staffRosterHistory.length > STAFF_UNDO_DEPTH) staffRosterHistory.shift();
+  updateStaffUndoBtn();
+}
+function undoStaffRoster(){
+  if(staffRosterHistory.length === 0){ toast('Nothing to undo', true); return; }
+  staffRoster = staffRosterHistory.pop();
+  persistRoster();
+  renderStaffModal();
+  renderAll();
+  updateStaffUndoBtn();
+  toast('Last staff change undone');
+}
+function updateStaffUndoBtn(){
+  const btn = document.getElementById('undoStaffBtn');
+  if(btn) btn.disabled = staffRosterHistory.length === 0;
+}
+
+/* ---------- undo: current day's schedule (shifts, absences, lists, etc.) ----------
+   True step-by-step undo, one entry per saved change, like the Staff
+   Roster undo. Works by keeping track of "the state right after the last
+   render" — since every edit follows the same mutate-then-persist()
+   pattern, persist() can push that pre-mutation snapshot onto the stack
+   right before saving the new state, without needing to touch every
+   individual edit handler. */
+let dayUndoHistory = []; // [{key, data}, ...] most recent last
+const DAY_UNDO_DEPTH = 30;
+let lastRenderedDayState = null;
+let lastRenderedDayKey = null;
+
+function snapshotAfterRender(){
+  if(!weekData || !weekData[currentDay]) return;
+  lastRenderedDayState = JSON.parse(JSON.stringify(weekData[currentDay]));
+  lastRenderedDayKey = weekDocId() + '|' + currentDay;
+}
+function undoLastScheduleChange(){
+  const key = weekDocId() + '|' + currentDay;
+  for(let i = dayUndoHistory.length - 1; i >= 0; i--){
+    if(dayUndoHistory[i].key === key){
+      const entry = dayUndoHistory.splice(i, 1)[0];
+      weekData[currentDay] = JSON.parse(JSON.stringify(entry.data));
+      saveWeekData(true); // save directly — an undo shouldn't create a new undo entry
+      renderAll();
+      toast('Last change undone');
+      updateUndoDayBtn();
+      return;
+    }
+  }
+  toast('Nothing to undo for this day', true);
+}
+function updateUndoDayBtn(){
+  const btn = document.getElementById('undoDayBtn');
+  if(!btn) return;
+  const key = weekData ? (weekDocId() + '|' + currentDay) : null;
+  btn.disabled = !dayUndoHistory.some(e => e.key === key);
+}
+
+/* ---------- per-admin private notes (shared across that admin's devices) ---------- */
+function loadMyNote(name){
+  if(unsubscribeNote){ unsubscribeNote(); unsubscribeNote = null; }
+  if(!name) return;
+  const key = name.toLowerCase();
+  if(useFirestore){
+    unsubscribeNote = db.collection('goddard-notes').doc(key).onSnapshot(snap=>{
+      myNoteText = (snap.exists && snap.data().text) || '';
+      updateNoteTextarea();
+    }, err=>console.error(err));
+  }else{
+    myNoteText = safeStorage.getItem('goddard-note-'+key) || '';
+    updateNoteTextarea();
+  }
+}
+function saveMyNote(){
+  if(!currentAdminName) return;
+  const key = currentAdminName.toLowerCase();
+  if(useFirestore){
+    db.collection('goddard-notes').doc(key).set({text: myNoteText})
+      .catch(err=>{ console.error(err); toast('Could not save note', true); });
+  }else{
+    safeStorage.setItem('goddard-note-'+key, myNoteText);
+  }
+}
+function updateNoteTextarea(){
+  const ta = document.getElementById('myNoteTextarea');
+  if(ta && document.activeElement !== ta) ta.value = myNoteText;
+}
+
+/* ---------- load / save ---------- */
+function weekDocId(){ return isoWeekKey(currentWeekStart); }
+
+function loadWeek(){
+  if(unsubscribe){ unsubscribe(); unsubscribe = null; }
+  if(useFirestore){
+    unsubscribe = db.collection('goddard-schedules').doc(weekDocId())
+      .onSnapshot(snap=>{
+        if(snap.exists){
+          weekData = normalizeWeek(snap.data());
+        }else{
+          weekData = emptyWeek();
+        }
+        renderAll();
+      }, err=>{
+        console.error(err);
+        setSyncStatus(false, "Connection error — showing local copy");
+        weekData = loadLocal() || emptyWeek();
+        renderAll();
+      });
+  }else{
+    weekData = loadLocal() || emptyWeek();
+    renderAll();
+  }
+}
+function normalizeWeek(data){
+  const w = emptyWeek();
+  DAYS.forEach(d=>{
+    if(data[d.key]){
+      w[d.key] = {...emptyDay(), ...data[d.key]};
+      CLASSROOMS.forEach(c=>{
+        const room = w[d.key].classrooms[c.name];
+        if(!room){ w[d.key].classrooms[c.name] = {shifts:[], notes:""}; return; }
+        room.shifts = (room.shifts || []).map(normalizeShift);
+      });
+    }
+  });
+  return w;
+}
+
+// Migrates legacy shift data (from before Teacher Schedule / Break Coverage
+// used dropdown pickers, and from the brief two-preset-only Break Coverage
+// version) onto the current field names, so older saved schedules keep
+// working without losing data.
+function migrateLegacyTimeLabel(raw, isStart){
+  if(!raw) return '';
+  const trimmed = String(raw).trim();
+  if(/am|pm/i.test(trimmed)) return trimmed;
+  const m = trimmed.match(/^(\d{1,2}):(\d{2})$/);
+  if(!m) return trimmed;
+  const hour = parseInt(m[1],10);
+  const minute = m[2];
+  const period = isStart
+    ? ((hour>=6 && hour<=11) ? 'AM' : 'PM')
+    : ((hour>=1 && hour<=7) ? 'PM' : 'AM');
+  return `${hour}:${minute} ${period}`;
+}
+// Break times cluster around midday, so infer AM only for the 11 o'clock
+// hour and PM for everything else in the typical break window.
+function migrateLegacyBreakLabel(raw){
+  if(!raw) return '';
+  const trimmed = String(raw).trim();
+  if(/am|pm/i.test(trimmed)) return trimmed;
+  const m = trimmed.match(/^(\d{1,2}):(\d{2})$/);
+  if(!m) return trimmed;
+  const hour = parseInt(m[1],10);
+  const minute = m[2];
+  const period = (hour === 11) ? 'AM' : 'PM';
+  return `${hour}:${minute} ${period}`;
+}
+function normalizeShift(raw){
+  if(!raw) return {name:'', startTime:'', endTime:'', breakTime:'', breakCoverName:''};
+  const startTime = raw.startTime || migrateLegacyTimeLabel(raw.morningTime, true) || '';
+  const endTime = raw.endTime || migrateLegacyTimeLabel(raw.afternoonTime, false) || '';
+  let breakTime = '';
+  if(raw.breakTime && /am|pm/i.test(String(raw.breakTime))){
+    breakTime = raw.breakTime; // already in current custom-time format
+  }else if(raw.breakSlot){
+    // migrate from the short-lived two-preset version
+    breakTime = raw.breakSlot === '12:30-1:30' ? '12:30 PM' : (raw.breakSlot === '1:30-2:30' ? '1:30 PM' : '');
+  }else if(raw.breakTime){
+    breakTime = migrateLegacyBreakLabel(raw.breakTime); // original free-text version
+  }
+  const breakCoverName = raw.breakCoverName || raw.coverName || '';
+  return { name: raw.name || '', startTime, endTime, breakTime, breakCoverName };
+}
+
+function loadLocal(){
+  try{
+    const raw = safeStorage.getItem('goddard-schedule-'+weekDocId());
+    return raw ? normalizeWeek(JSON.parse(raw)) : null;
+  }catch(e){ return null; }
+}
+function saveLocal(){
+  safeStorage.setItem('goddard-schedule-'+weekDocId(), JSON.stringify(weekData));
+}
+
+function persist(showToast){
+  // Capture the pre-mutation state (from the last render) as an undo
+  // checkpoint before saving the new one — this is what makes step-by-step
+  // undo work without instrumenting every individual edit handler.
+  if(lastRenderedDayState && lastRenderedDayKey === (weekDocId() + '|' + currentDay)){
+    dayUndoHistory.push({key: lastRenderedDayKey, data: lastRenderedDayState});
+    if(dayUndoHistory.length > DAY_UNDO_DEPTH) dayUndoHistory.shift();
+  }
+  saveWeekData(showToast);
+}
+function saveWeekData(showToast){
+  if(useFirestore){
+    db.collection('goddard-schedules').doc(weekDocId()).set(weekData)
+      .then(()=>{ if(showToast) toast("Changes saved"); })
+      .catch(err=>{ console.error(err); toast("Save failed — check connection", true); });
+  }else{
+    saveLocal();
+    if(showToast) toast("Saved locally on this device");
+  }
+}
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg, isErr){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.toggle('err', !!isErr);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove('show'), 2600);
+}
+
+/* ---------- admin auth ---------- */
+function setAdminMode(on, name){
+  isAdmin = on;
+  currentAdminName = on ? (name || currentAdminName) : "";
+  document.getElementById('modePill').innerHTML = on
+    ? `<span class="dot"></span>Admin Mode — ${esc(currentAdminName)}`
+    : '<span class="dot"></span>Viewing';
+  document.getElementById('modePill').className = 'pill ' + (on ? 'pill-admin' : 'pill-view');
+  document.getElementById('loginBtn').style.display = on ? 'none' : 'inline-flex';
+  document.getElementById('saveBtn').style.display = on ? 'inline-flex' : 'none';
+  document.getElementById('logoutBtn').style.display = on ? 'inline-flex' : 'none';
+  document.getElementById('staffBtn').style.display = on ? 'inline-flex' : 'none';
+  document.getElementById('notesBtn').style.display = on ? 'inline-flex' : 'none';
+  document.getElementById('dupBtn').style.display = on ? 'inline-flex' : 'none';
+  document.getElementById('dupWeekBtn').style.display = on ? 'inline-flex' : 'none';
+  document.getElementById('undoDayBtn').style.display = on ? 'inline-flex' : 'none';
+  document.getElementById('previewBtn').style.display = on ? 'inline-flex' : 'none';
+  safeStorage.sessionSet('goddard-admin', on ? '1' : '');
+  safeStorage.sessionSet('goddard-admin-name', on ? currentAdminName : '');
+  if(on){
+    loadMyNote(currentAdminName);
+  }else{
+    if(unsubscribeNote){ unsubscribeNote(); unsubscribeNote = null; }
+    myNoteText = "";
+  }
+  renderAll();
+}
+
+/* ---------- rendering ---------- */
+function renderAll(){
+  if(!weekData) return;
+  renderWeekLabel();
+  renderDayTabs();
+  renderSchedule();
+  renderLists();
+  renderOffice();
+  renderBusSchedule();
+  renderCoverageBanner();
+  document.getElementById('printDateLabel').textContent =
+    DAYS.find(d=>d.key===currentDay).full + ' — ' + fmtDate(dayDate(currentDay));
+  snapshotAfterRender();
+  updateUndoDayBtn();
+}
+
+function renderWeekLabel(){
+  const end = new Date(currentWeekStart); end.setDate(end.getDate()+4);
+  document.getElementById('weekLabel').textContent = `Week of ${fmtDate(currentWeekStart)} – ${fmtDate(end)}`;
+}
+
+function dayUnderstaffed(dayKey){
+  const day = weekData[dayKey];
+  if(!day) return false;
+  if(CLASSROOMS.some(c => (day.classrooms[c.name]?.shifts.length||0) === 0)) return true;
+  const absenceMap = computeAbsenceMap(day);
+  const hasAbsenceAlert = CLASSROOMS.some(c=>{
+    const room = day.classrooms[c.name];
+    if(!room) return false;
+    return room.shifts.some(s => shiftHasUnresolvedAlert(day, absenceMap, s) || coverNameIsFullyOff(absenceMap, s.breakCoverName));
+  });
+  if(hasAbsenceAlert) return true;
+  return computeDoubleBookings(day, absenceMap).messages.length > 0;
+}
+
+function renderDayTabs(){
+  const wrap = document.getElementById('dayTabs');
+  wrap.innerHTML = '';
+  DAYS.forEach(d=>{
+    const btn = document.createElement('button');
+    const dd = dayDate(d.key);
+    btn.className = 'day-tab' + (d.key===currentDay ? ' active' : '') + (dayUnderstaffed(d.key) ? ' understaffed' : '');
+    btn.innerHTML = `${d.label}<span class="full-date">${dd.toLocaleDateString('en-US',{month:'numeric',day:'numeric'})}</span>`;
+    btn.onclick = ()=>{ currentDay = d.key; renderAll(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderCoverageBanner(){
+  const el = document.getElementById('coverageBanner');
+  const day = weekData[currentDay];
+  const absenceMap = computeAbsenceMap(day);
+  const emptyRooms = CLASSROOMS.filter(c => (day.classrooms[c.name]?.shifts.length||0)===0);
+  const alertRooms = CLASSROOMS.filter(c=>{
+    const room = day.classrooms[c.name];
+    if(!room || room.shifts.length===0) return false;
+    return room.shifts.some(s => shiftHasUnresolvedAlert(day, absenceMap, s) || coverNameIsFullyOff(absenceMap, s.breakCoverName));
+  });
+  const problemRooms = [...emptyRooms, ...alertRooms];
+  if(problemRooms.length){
+    el.style.display = 'flex';
+    el.className = 'coverage-banner';
+    el.innerHTML = `⚠️ <span>${problemRooms.length} classroom${problemRooms.length>1?'s':''} need${problemRooms.length>1?'':'s'} coverage for ${dayLabelFull(currentDay)}: ${problemRooms.map(c=>c.name).join(', ')}</span>`;
+  }else{
+    el.style.display = 'flex';
+    el.className = 'coverage-banner ok';
+    el.innerHTML = `✅ <span>All classrooms staffed for ${dayLabelFull(currentDay)}</span>`;
+  }
+}
+function dayLabelFull(key){
+  const map = {monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",friday:"Friday"};
+  return map[key];
+}
+DAYS.forEach(d=> d.full = dayLabelFull(d.key));
+
+function renderDoubleBookingBanner(doubleBooking){
+  const el = document.getElementById('doubleBookingBanner');
+  if(doubleBooking.messages.length === 0){
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'flex';
+  el.innerHTML = `🚫 <span>Double-booked: ${doubleBooking.messages.map(esc).join(' · ')}</span>`;
+}
+
+function renderSchedule(){
+  document.getElementById('classroomsHeading').textContent = `Classroom Coverage — ${dayLabelFull(currentDay)}, ${fmtDate(dayDate(currentDay))}`;
+  const body = document.getElementById('scheduleBody');
+  body.innerHTML = '';
+  const day = weekData[currentDay];
+  const absenceMap = computeAbsenceMap(day);
+  const doubleBooking = computeDoubleBookings(day, absenceMap);
+  renderDoubleBookingBanner(doubleBooking);
+
+  CLASSROOMS.forEach(c=>{
+    const room = day.classrooms[c.name] || {shifts:[], notes:""};
+    const tr = document.createElement('tr');
+    const roomHasAlert = room.shifts.some(s => shiftHasUnresolvedAlert(day, absenceMap, s) || coverNameIsFullyOff(absenceMap, s.breakCoverName));
+    const roomHasConflict = room.shifts.some((s, idx) => doubleBooking.conflictShiftKeys.has(c.name+'|'+idx));
+    if(roomHasAlert) tr.classList.add('classroom-alert-row');
+    if(roomHasConflict) tr.classList.add('classroom-conflict-row');
+
+    const classroomTd = document.createElement('td');
+    let cellMarkup;
+    if(c.altName){
+      cellMarkup = `
+        <div class="classroom-cell classroom-cell-dual">
+          <div class="dual-name-row">
+            <div class="icon icon-sm">${c.icon}</div>
+            <div><div class="name">${c.name}</div><div class="am-pm-label">Morning</div></div>
+          </div>
+          <div class="dual-name-row">
+            <div class="icon icon-sm">${c.altIcon || ''}</div>
+            <div><div class="name">${esc(c.altName)}</div><div class="am-pm-label">Afternoon</div></div>
+          </div>
+          <div class="count">${room.shifts.length} staff${roomHasAlert ? ' · needs coverage' : ''}</div>
+        </div>`;
+    }else{
+      cellMarkup = `
+        <div class="classroom-cell">
+          <div class="icon">${c.icon}</div>
+          <div>
+            <div class="name">${c.name}</div>
+            <div class="count">${room.shifts.length} staff${roomHasAlert ? ' · needs coverage' : ''}</div>
+          </div>
+        </div>`;
+    }
+    classroomTd.innerHTML = cellMarkup;
+    tr.appendChild(classroomTd);
+
+    if(isAdmin){
+      const scheduleTd = document.createElement('td');
+      const breakTd = document.createElement('td');
+      scheduleTd.innerHTML = '';
+      breakTd.innerHTML = '';
+
+      room.shifts.forEach((s, idx)=>{
+        const av = getShiftAbsenceView(absenceMap, s);
+        const isConflict = doubleBooking.conflictShiftKeys.has(c.name+'|'+idx);
+        const isFullOff = !!(av && av.kind === 'full');
+
+        if(isConflict){
+          const conflictTag = document.createElement('div');
+          conflictTag.className = 'cell-conflict-admin';
+          conflictTag.textContent = `⚠ ${s.name} is also scheduled elsewhere at this time`;
+          scheduleTd.appendChild(conflictTag);
+        }
+        if(av){
+          scheduleTd.appendChild(absenceAdminBar(day, av, s));
+        }
+        // If they're off the full day, their name doesn't appear in the
+        // room at all — only the substitute (once assigned) does. The
+        // absence bar above already handles assigning/clearing coverage.
+        if(isFullOff){
+          if(av.resolved && av.abs.coveredBy !== NO_COVERAGE_NEEDED){
+            const subLabel = document.createElement('div');
+            subLabel.className = 'shift-row';
+            subLabel.style.marginBottom = '6px';
+            subLabel.innerHTML = `<span class="shift-name">${esc(av.abs.coveredBy)}</span> <span class="shift-cover">(covering)</span>`;
+            scheduleTd.appendChild(subLabel);
+          }
+        }else{
+          // teacher select (full width)
+          scheduleTd.appendChild(teacherSelect(c.name, idx, 'name', s.name, 'Select teacher…'));
+        }
+        // start – end time row + remove button (kept editable even while
+        // covered, in case the substitute works different hours)
+        const timeRow = document.createElement('div');
+        timeRow.className = 'shift-time-row';
+        timeRow.appendChild(timeSelect(c.name, idx, 'startTime', s.startTime, 'Start'));
+        const dash = document.createElement('span');
+        dash.className = 'time-dash';
+        dash.textContent = '–';
+        timeRow.appendChild(dash);
+        timeRow.appendChild(timeSelect(c.name, idx, 'endTime', s.endTime, 'End'));
+        const rm = document.createElement('button');
+        rm.className='remove-x'; rm.textContent='×'; rm.title='Remove this staff row';
+        rm.onclick = ()=>{ room.shifts.splice(idx,1); persist(); renderAll(); };
+        timeRow.appendChild(rm);
+        scheduleTd.appendChild(timeRow);
+
+        const breakNeedsFlag = av && (av.kind === 'full' || av.breakFlag);
+        if(breakNeedsFlag){
+          const tag = document.createElement('div');
+          tag.className = 'cell-alert-admin' + (av.resolved ? ' resolved' : '');
+          tag.style.marginBottom = '4px';
+          tag.textContent = av.resolved ? `✓ Break ${coverageStatusText(av.abs.coveredBy)}` : `⚠ Break needs coverage`;
+          breakTd.appendChild(tag);
+        }else if(coverNameIsFullyOff(absenceMap, s.breakCoverName)){
+          const tag = document.createElement('div');
+          tag.className = 'cell-alert-admin';
+          tag.style.marginBottom = '4px';
+          tag.textContent = `⚠ Break coverer is off today — pick someone else`;
+          breakTd.appendChild(tag);
+        }
+        const breakRow = document.createElement('div');
+        breakRow.className = 'break-row';
+        breakRow.appendChild(timeSelect(c.name, idx, 'breakTime', s.breakTime, 'No Break'));
+        breakRow.appendChild(teacherSelect(c.name, idx, 'breakCoverName', s.breakCoverName, 'Covered by…'));
+        breakTd.appendChild(breakRow);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'add-shift-btn';
+      addBtn.textContent = '+ Add teacher';
+      addBtn.onclick = ()=>{
+        room.shifts.push({name:"", startTime:"", endTime:"", breakTime:"", breakCoverName:""});
+        persist(); renderAll();
+      };
+      scheduleTd.appendChild(addBtn);
+
+      tr.appendChild(scheduleTd);
+      tr.appendChild(breakTd);
+
+      const notesTd = document.createElement('td');
+      const ta = document.createElement('textarea');
+      ta.className = 'notes-edit';
+      ta.placeholder = 'Notes (e.g. Jeimmy off Mon)';
+      ta.value = room.notes || '';
+      ta.oninput = ()=>{ room.notes = ta.value; };
+      ta.onblur = ()=> persist();
+      notesTd.appendChild(ta);
+      tr.appendChild(notesTd);
+
+    }else{
+      // VIEW MODE
+      const scheduleTd = document.createElement('td');
+      const breakTd = document.createElement('td');
+      const notesTd = document.createElement('td');
+
+      if(room.shifts.length===0){
+        scheduleTd.innerHTML = '<span class="empty-slot">No staff assigned</span>';
+        breakTd.innerHTML = '<span class="empty-slot">—</span>';
+      }else{
+        room.shifts.forEach((s, idx)=>{
+          const av = getShiftAbsenceView(absenceMap, s);
+          const isConflict = doubleBooking.conflictShiftKeys.has(c.name+'|'+idx);
+          const noteTxt = av && av.abs.note ? ` (${esc(av.abs.note)})` : '';
+
+          const timeLabel = (s.startTime || s.endTime)
+            ? `${esc(s.startTime)||'—'}–${esc(s.endTime)||'—'}`
+            : '';
+
+          if(isConflict){
+            scheduleTd.innerHTML += `<div class="shift-row cell-conflict">⚠ ${esc(s.name)} also scheduled elsewhere at this time</div>`;
+          }
+
+          if(!av){
+            scheduleTd.innerHTML += `<div class="shift-row"><span class="shift-name">${esc(s.name)||'(unnamed)'}</span>${timeLabel?` <span class="shift-time">${timeLabel}</span>`:''}</div>`;
+          }else if(av.kind === 'full'){
+            // Off the full day — their name doesn't appear here at all,
+            // only in Requested Off / Call Outs. Once a substitute is
+            // assigned, the substitute's name shows in their place.
+            if(av.resolved && av.abs.coveredBy !== NO_COVERAGE_NEEDED){
+              scheduleTd.innerHTML += `<div class="shift-row"><span class="shift-name">${esc(av.abs.coveredBy)}</span>${timeLabel?` <span class="shift-time">${timeLabel}</span>`:''} <span class="shift-cover">(covering)</span></div>`;
+            }else if(av.resolved){
+              scheduleTd.innerHTML += `<div class="shift-row cell-resolved">✓ No coverage needed</div>`;
+            }else{
+              scheduleTd.innerHTML += `<div class="shift-row cell-alert">⚠ Needs coverage${timeLabel?' '+timeLabel:''}</div>`;
+            }
+          }else{
+            // partial — split into the portion they're working and the
+            // portion that needs a substitute, in chronological order
+            const isAfternoonOff = av.partialType === 'afternoon';
+            const workStart = isAfternoonOff ? s.startTime : av.time;
+            const workEnd = isAfternoonOff ? av.time : s.endTime;
+            const gapStart = isAfternoonOff ? av.time : s.startTime;
+            const gapEnd = isAfternoonOff ? s.endTime : av.time;
+            const workLine = `<div class="shift-row"><span class="shift-name">${esc(s.name)}</span> <span class="shift-time">${esc(workStart)||'—'}–${esc(workEnd)||'—'}</span></div>`;
+            const gapLine = av.resolved
+              ? `<div class="shift-row cell-resolved">✓ ${esc(av.time)} ${esc(coverageStatusText(av.abs.coveredBy))}</div>`
+              : `<div class="shift-row cell-alert">⚠ Needs coverage ${esc(gapStart)||'—'}–${esc(gapEnd)||'—'}${noteTxt}</div>`;
+            scheduleTd.innerHTML += isAfternoonOff ? (workLine + gapLine) : (gapLine + workLine);
+          }
+
+          const breakLabel = s.breakTime
+            ? `${esc(s.breakTime)}${s.breakCoverName?' – '+esc(s.breakCoverName):''}`
+            : 'No Break';
+          const breakNeedsFlag = av && (av.kind === 'full' || av.breakFlag);
+          const coverPersonIsOff = !breakNeedsFlag && coverNameIsFullyOff(absenceMap, s.breakCoverName);
+
+          if(breakNeedsFlag){
+            if(av.resolved && av.kind === 'full' && av.abs.coveredBy !== NO_COVERAGE_NEEDED){
+              // Full day, covered — show the substitute as if they're the
+              // one taking that break, using the room's normal break slot.
+              breakTd.innerHTML += `<div class="shift-row"><span class="shift-name">${esc(av.abs.coveredBy)}</span> <span class="shift-cover">(${breakLabel})</span></div>`;
+            }else{
+              breakTd.innerHTML += av.resolved
+                ? `<div class="shift-row cell-resolved">✓ Break ${esc(coverageStatusText(av.abs.coveredBy))}</div>`
+                : `<div class="shift-row cell-alert">⚠ Break needs coverage${noteTxt}</div>`;
+            }
+          }else if(coverPersonIsOff){
+            // The teacher themself is fine, but whoever was supposed to
+            // cover their break is out for the full day — flag it without
+            // naming the absent coverer.
+            breakTd.innerHTML += `<div class="shift-row cell-alert">⚠ ${esc(s.name)}'s break${s.breakTime?' ('+esc(s.breakTime)+')':''} needs a new coverer</div>`;
+          }else{
+            breakTd.innerHTML += `<div class="shift-row"><span class="shift-name">${esc(s.name)}</span> <span class="shift-cover">(${breakLabel})</span></div>`;
+          }
+        });
+      }
+      notesTd.innerHTML = room.notes
+        ? `<span class="notes-text has-note">${esc(room.notes)}</span>`
+        : `<span class="notes-text">—</span>`;
+
+      tr.appendChild(scheduleTd);
+      tr.appendChild(breakTd);
+      tr.appendChild(notesTd);
+    }
+
+    body.appendChild(tr);
+  });
+}
+
+// Small red/green status bar shown above the name dropdown in admin mode
+// when that staff member is out. Lets the admin assign (or clear) a
+// substitute directly from the schedule grid.
+// Compact red/green status bar shown above the name dropdown in admin mode
+// when a teacher is out (full day) or has a partial-day gap. Lets the
+// admin assign — or clear — a substitute directly from the schedule grid.
+function absenceAdminBar(day, av, shift){
+  const abs = av.abs;
+  const bar = document.createElement('div');
+  bar.className = 'cell-alert-admin' + (av.resolved ? ' resolved' : '');
+  const label = document.createElement('div');
+
+  let text;
+  if(av.resolved){
+    text = av.kind === 'full'
+      ? `✓ ${coverageStatusText(abs.coveredBy)}`
+      : `✓ ${coverageStatusText(abs.coveredBy)} (${abs.partialType === 'afternoon' ? 'after' : 'until'} ${abs.time})`;
+  }else if(av.kind === 'full'){
+    text = `⚠ Needs coverage — off full day${abs.note ? ' · ' + abs.note : ''}`;
+  }else if(abs.partialType === 'afternoon'){
+    text = `⚠ ${shift.name} out after ${abs.time}${abs.note ? ' · ' + abs.note : ''}`;
+  }else{
+    text = `⚠ ${shift.name} out until ${abs.time}${abs.note ? ' · ' + abs.note : ''}`;
+  }
+  label.textContent = text;
+  bar.appendChild(label);
+
+  if(av.resolved){
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'btn btn-outline btn-sm';
+    clearBtn.style.marginTop = '4px';
+    clearBtn.textContent = 'Clear coverage';
+    clearBtn.onclick = ()=>{
+      abs.coveredBy = '';
+      persistAbsenceChange(day, abs);
+      persist();
+      renderAll();
+    };
+    bar.appendChild(clearBtn);
+  }else{
+    const sel = document.createElement('select');
+    sel.className = 'inline-select';
+    sel.style.marginTop = '4px';
+    const blank = document.createElement('option');
+    blank.value=''; blank.textContent='Assign coverage…';
+    sel.appendChild(blank);
+    appendCoverageOptions(sel);
+    sel.onchange = ()=>{
+      abs.coveredBy = sel.value;
+      persistAbsenceChange(day, abs);
+      persist();
+      renderAll();
+    };
+    bar.appendChild(sel);
+  }
+  return bar;
+}
+
+// Dropdown of teachers from the live staff roster — used to place or swap a
+// teacher into a classroom slot or a break-coverage slot, instead of
+// free-typing a name. If a stored name isn't in the roster (e.g. someone
+// removed from staff, or legacy data), it's kept as an extra option so
+// nothing gets silently wiped out.
+function teacherSelect(classroomName, idx, field, value, placeholderLabel){
+  const sel = document.createElement('select');
+  sel.className = 'inline-select';
+  sel.style.marginBottom = '6px';
+
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = placeholderLabel || '— Select —';
+  sel.appendChild(blank);
+
+  let roster = getRosterNames();
+  if(value && !roster.includes(value)) roster = [value, ...roster];
+
+  roster.forEach(name=>{
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    if(name === value) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  sel.onchange = ()=>{
+    weekData[currentDay].classrooms[classroomName].shifts[idx][field] = sel.value;
+    persist();
+    renderAll();
+  };
+  return sel;
+}
+
+// 30-minute-increment time picker (6:00 AM–7:00 PM) for shift start/end times.
+function timeSelect(classroomName, idx, field, value, placeholderLabel){
+  const sel = document.createElement('select');
+  sel.className = 'inline-select time-select';
+
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = placeholderLabel || 'Time…';
+  sel.appendChild(blank);
+
+  let opts = TIME_OPTIONS.slice();
+  if(value && !opts.includes(value)) opts = [value, ...opts];
+
+  opts.forEach(t=>{
+    const opt = document.createElement('option');
+    opt.value = t; opt.textContent = t;
+    if(t === value) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  sel.onchange = ()=>{
+    weekData[currentDay].classrooms[classroomName].shifts[idx][field] = sel.value;
+    persist();
+    renderAll();
+  };
+  return sel;
+}
+
+// Break-window picker — only the two allowed slots (plus a blank/none option).
+function esc(str){
+  if(!str) return '';
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------- absences (requested off / call outs) ----------
+   Each entry looks like:
+     { name, scope: 'full'|'partial', partialType: 'morning'|'afternoon', time, note, coveredBy }
+   For a partial absence, 'time' is when they arrive (morning) or leave
+   (afternoon) — that's the moment the schedule needs a substitute from/until.
+   Legacy plain-string entries (from before this feature existed) are
+   treated as a full-day absence. Legacy checkbox-based partial entries
+   (from an earlier version) can't be reconstructed into a specific time,
+   so they fall back to full-day rather than guessing. */
+function normalizeAbsenceItem(item){
+  if(typeof item === 'string'){
+    return {name:item, scope:'full', partialType:'', time:'', note:'', coveredBy:''};
+  }
+  let scope = item.scope || 'full';
+  let partialType = item.partialType || '';
+  let time = item.time || '';
+  if(scope === 'partial' && (!partialType || !time)){
+    if(item.segments){ scope = 'full'; partialType=''; time=''; } // legacy checkbox version
+  }
+  return {
+    name: item.name || '',
+    scope,
+    partialType,
+    time,
+    note: item.note || '',
+    coveredBy: item.coveredBy || ''
+  };
+}
+// Converts a "H:MM AM/PM" time-picker value into minutes since midnight,
+// so partial absences can be compared against a shift's actual times.
+function parseTimeToMinutes(str){
+  if(!str) return null;
+  const m = String(str).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if(!m) return null;
+  let hour = parseInt(m[1],10) % 12;
+  const minute = parseInt(m[2],10);
+  if(/pm/i.test(m[3])) hour += 12;
+  return hour*60 + minute;
+}
+
+/* ---------- double-booking check ----------
+   Scans every classroom's Teacher Schedule shifts for the day and flags
+   any teacher who's scheduled in two different rooms with overlapping
+   times. Returns which specific shifts are involved (so they can be
+   flagged right on the grid) and a plain-language list for the banner. */
+function computeDoubleBookings(day, absenceMap){
+  const entries = [];
+  CLASSROOMS.forEach(c=>{
+    const room = day.classrooms[c.name];
+    if(!room) return;
+    room.shifts.forEach((s, idx)=>{
+      if(!s.name) return;
+      // A teacher who's off the full day isn't actually occupying this
+      // room (their name is hidden from the grid entirely), so they
+      // shouldn't be able to trigger a false double-booking warning.
+      const abs = absenceMap ? absenceMap[s.name.trim().toLowerCase()] : null;
+      if(abs && abs.scope === 'full') return;
+      const start = parseTimeToMinutes(s.startTime);
+      const end = parseTimeToMinutes(s.endTime);
+      if(start == null || end == null) return;
+      entries.push({classroom:c.name, idx, name:s.name.trim(), start, end, startLabel:s.startTime, endLabel:s.endTime});
+    });
+  });
+
+  const byName = {};
+  entries.forEach(e=>{
+    const key = e.name.toLowerCase();
+    (byName[key] = byName[key] || []).push(e);
+  });
+
+  const conflictShiftKeys = new Set();
+  const messages = [];
+  Object.values(byName).forEach(list=>{
+    if(list.length < 2) return;
+    for(let i=0;i<list.length;i++){
+      for(let j=i+1;j<list.length;j++){
+        const a = list[i], b = list[j];
+        if(a.classroom === b.classroom) continue; // duplicate row in same room isn't a "two places" conflict
+        const overlaps = a.start < b.end && b.start < a.end;
+        if(overlaps){
+          conflictShiftKeys.add(a.classroom+'|'+a.idx);
+          conflictShiftKeys.add(b.classroom+'|'+b.idx);
+          messages.push(`${a.name} is scheduled in both ${a.classroom} (${a.startLabel}–${a.endLabel}) and ${b.classroom} (${b.startLabel}–${b.endLabel})`);
+        }
+      }
+    }
+  });
+  return {conflictShiftKeys, messages};
+}
+// Works out exactly how a given absence affects one shift: whether the
+// whole shift needs coverage, or just the portion before/after the
+// arrival/departure time — and whether that spills into their break too.
+// Special sentinel value for the "Assign coverage…" dropdowns, for absences
+// that genuinely don't need a substitute (e.g. the room is fine without
+// them for that stretch). Displays as its own message rather than
+// "Covered by No Coverage Needed".
+const NO_COVERAGE_NEEDED = "No Coverage Needed";
+function coverageStatusText(coveredBy){
+  return coveredBy === NO_COVERAGE_NEEDED ? 'No coverage needed' : `Covered by ${coveredBy}`;
+}
+function appendCoverageOptions(sel){
+  const noneOpt = document.createElement('option');
+  noneOpt.value = NO_COVERAGE_NEEDED;
+  noneOpt.textContent = 'No Coverage Needed';
+  sel.appendChild(noneOpt);
+  getRosterNames().forEach(t=>{
+    const opt = document.createElement('option');
+    opt.value = t; opt.textContent = t;
+    sel.appendChild(opt);
+  });
+}
+
+function getShiftAbsenceView(absenceMap, shift){
+  if(!shift.name) return null;
+  const abs = absenceMap[shift.name.trim().toLowerCase()];
+  if(!abs) return null;
+  const resolved = !!abs.coveredBy;
+  if(abs.scope === 'full'){
+    return {abs, resolved, kind:'full'};
+  }
+  const t = parseTimeToMinutes(abs.time);
+  if(t == null){
+    return {abs, resolved, kind:'full'}; // no time set — treat as full-day for safety
+  }
+  const breakMin = parseTimeToMinutes(shift.breakTime);
+  const breakFlag = breakMin != null && (abs.partialType === 'afternoon' ? breakMin >= t : breakMin < t);
+  return {abs, resolved, kind:'partial', partialType: abs.partialType, time: abs.time, breakFlag};
+}
+// Map of lowercased teacher name -> normalized absence entry (plus which
+// section/index it came from, so coverage assignments can be written back).
+function computeAbsenceMap(day){
+  const map = {};
+  ["requestedOff","callOuts"].forEach(section=>{
+    (day[section] || []).forEach((raw, idx)=>{
+      const abs = normalizeAbsenceItem(raw);
+      if(!abs.name) return;
+      abs._section = section;
+      abs._idx = idx;
+      map[abs.name.trim().toLowerCase()] = abs;
+    });
+  });
+  return map;
+}
+function persistAbsenceChange(day, abs){
+  if(!abs || abs._section == null || abs._idx == null) return;
+  day[abs._section][abs._idx] = {
+    name: abs.name, scope: abs.scope, partialType: abs.partialType, time: abs.time, note: abs.note, coveredBy: abs.coveredBy
+  };
+}
+function shiftHasUnresolvedAlert(day, absenceMap, shift){
+  if(!shift.name) return false;
+  const abs = absenceMap[shift.name.trim().toLowerCase()];
+  if(!abs) return false;
+  return !abs.coveredBy;
+}
+// Checks whether someone named as the break-coverer for a DIFFERENT
+// teacher's break is themselves off the full day — e.g. Amber is out, but
+// she was still listed as covering Chelsea's break. That arrangement is no
+// longer valid and shouldn't show Amber's name either.
+function coverNameIsFullyOff(absenceMap, coverName){
+  if(!coverName) return false;
+  const abs = absenceMap[coverName.trim().toLowerCase()];
+  return !!(abs && abs.scope === 'full');
+}
+
+/* ---------- lists (requested off, cooks, support, call outs) ---------- */
+const SIMPLE_LIST_SECTIONS = ["cooks","support"];
+const ABSENCE_SECTIONS = ["requestedOff","callOuts"];
+
+function renderLists(){
+  const day = weekData[currentDay];
+
+  SIMPLE_LIST_SECTIONS.forEach(section=>{
+    const ul = document.getElementById('list-'+section);
+    ul.innerHTML = '';
+    const items = day[section] || [];
+    if(items.length===0){
+      ul.innerHTML = `<li class="panel-empty">None listed</li>`;
+    }
+    items.forEach((item, idx)=>{
+      const li = document.createElement('li');
+      if(isAdmin){
+        const inp = document.createElement('input');
+        inp.className = 'inline-input';
+        inp.value = item;
+        inp.style.flex = '1';
+        inp.oninput = ()=>{ items[idx] = inp.value; };
+        inp.onblur = ()=> persist();
+        li.appendChild(inp);
+        const rm = document.createElement('button');
+        rm.className = 'remove-x p-remove';
+        rm.textContent = '×';
+        rm.onclick = ()=>{ items.splice(idx,1); persist(); renderLists(); };
+        li.appendChild(rm);
+      }else{
+        li.innerHTML = `<span class="p-name">${esc(item)}</span>`;
+      }
+      ul.appendChild(li);
+    });
+  });
+
+  document.querySelectorAll('.panel-add').forEach(box=>{
+    const section = box.dataset.section;
+    if(!section) return;
+    box.style.display = isAdmin ? 'flex' : 'none';
+    const input = box.querySelector('.add-input');
+    const btn = box.querySelector('.add-btn');
+    btn.onclick = ()=>{
+      const val = input.value.trim();
+      if(!val) return;
+      day[section] = day[section] || [];
+      day[section].push(val);
+      input.value='';
+      persist();
+      renderLists();
+    };
+    input.onkeydown = (e)=>{ if(e.key==='Enter'){ e.preventDefault(); btn.click(); } };
+  });
+
+  ABSENCE_SECTIONS.forEach(section=> renderAbsenceSection(section, day));
+  document.querySelectorAll('.absence-add').forEach(box=> wireAbsenceForm(box, day));
+}
+
+// Requested Off / Call Outs: each entry can mark a teacher off for the
+// full day or just part of it (Morning / Break / Afternoon), and shows
+// whether that gap has been covered yet.
+function renderAbsenceSection(section, day){
+  const ul = document.getElementById('list-'+section);
+  ul.innerHTML = '';
+  const rawItems = day[section] || [];
+  if(rawItems.length===0){
+    ul.innerHTML = `<li class="panel-empty">None listed</li>`;
+    return;
+  }
+  rawItems.forEach((raw, idx)=>{
+    const abs = normalizeAbsenceItem(raw);
+    const li = document.createElement('li');
+    li.style.flexDirection = 'column';
+    li.style.alignItems = 'flex-start';
+    li.style.gap = '5px';
+
+    const topRow = document.createElement('div');
+    topRow.style.display = 'flex';
+    topRow.style.alignItems = 'center';
+    topRow.style.gap = '6px';
+    topRow.style.width = '100%';
+    const scopeLabel = abs.scope === 'full'
+      ? 'Full day'
+      : (abs.partialType === 'afternoon'
+          ? `Off afternoon — leaves at ${abs.time || '—'}`
+          : `Off morning — arrives at ${abs.time || '—'}`);
+    topRow.innerHTML = `<span class="p-name">${esc(abs.name)}</span><span class="p-detail">${scopeLabel}</span>`;
+    if(abs.note){
+      const noteSpan = document.createElement('span');
+      noteSpan.className = 'p-detail';
+      noteSpan.textContent = '· ' + abs.note;
+      topRow.appendChild(noteSpan);
+    }
+    if(isAdmin){
+      const rm = document.createElement('button');
+      rm.className = 'remove-x p-remove';
+      rm.textContent = '×';
+      rm.title = 'Remove';
+      rm.onclick = ()=>{ rawItems.splice(idx,1); persist(); renderAll(); };
+      topRow.appendChild(rm);
+    }
+    li.appendChild(topRow);
+
+    const statusRow = document.createElement('div');
+    statusRow.style.width = '100%';
+    statusRow.style.display = 'flex';
+    statusRow.style.alignItems = 'center';
+    statusRow.style.gap = '6px';
+    statusRow.style.flexWrap = 'wrap';
+    if(abs.coveredBy){
+      const tag = document.createElement('span');
+      tag.style.color = 'var(--green)';
+      tag.style.fontWeight = '700';
+      tag.style.fontSize = '11.5px';
+      tag.textContent = `✓ ${coverageStatusText(abs.coveredBy)}`;
+      statusRow.appendChild(tag);
+      if(isAdmin){
+        const clearBtn = document.createElement('button');
+        clearBtn.className = 'btn btn-outline btn-sm';
+        clearBtn.textContent = 'Clear';
+        clearBtn.onclick = ()=>{
+          abs.coveredBy = '';
+          rawItems[idx] = {name:abs.name, scope:abs.scope, partialType:abs.partialType, time:abs.time, note:abs.note, coveredBy:''};
+          persist(); renderAll();
+        };
+        statusRow.appendChild(clearBtn);
+      }
+    }else if(isAdmin){
+      const sel = document.createElement('select');
+      sel.className = 'inline-select';
+      sel.style.maxWidth = '170px';
+      const blank = document.createElement('option');
+      blank.value=''; blank.textContent='Assign coverage…';
+      sel.appendChild(blank);
+      appendCoverageOptions(sel);
+      sel.onchange = ()=>{
+        abs.coveredBy = sel.value;
+        rawItems[idx] = {name:abs.name, scope:abs.scope, partialType:abs.partialType, time:abs.time, note:abs.note, coveredBy:abs.coveredBy};
+        persist(); renderAll();
+      };
+      statusRow.appendChild(sel);
+    }else{
+      const tag = document.createElement('span');
+      tag.style.color = 'var(--red)';
+      tag.style.fontWeight = '700';
+      tag.style.fontSize = '11.5px';
+      tag.textContent = '⚠ Needs coverage';
+      statusRow.appendChild(tag);
+    }
+    li.appendChild(statusRow);
+    ul.appendChild(li);
+  });
+}
+
+function wireAbsenceForm(box, day){
+  const section = box.dataset.section;
+  box.style.display = isAdmin ? 'flex' : 'none';
+  if(!isAdmin) return;
+
+  const nameSel = box.querySelector('.abs-name');
+  const scopeSel = box.querySelector('.abs-scope');
+  const partialWrap = box.querySelector('.abs-partial-fields');
+  const partialTypeSel = box.querySelector('.abs-partial-type');
+  const partialTimeSel = box.querySelector('.abs-partial-time');
+  const noteInp = box.querySelector('.abs-note');
+  const addBtn = box.querySelector('.abs-add-btn');
+
+  nameSel.innerHTML = '';
+  const blank = document.createElement('option');
+  blank.value=''; blank.textContent='Select teacher…';
+  nameSel.appendChild(blank);
+  getRosterNames().forEach(t=>{
+    const opt = document.createElement('option');
+    opt.value = t; opt.textContent = t;
+    nameSel.appendChild(opt);
+  });
+
+  partialTimeSel.innerHTML = '';
+  const timeBlank = document.createElement('option');
+  timeBlank.value=''; timeBlank.textContent='Select time…';
+  partialTimeSel.appendChild(timeBlank);
+  TIME_OPTIONS.forEach(t=>{
+    const opt = document.createElement('option');
+    opt.value = t; opt.textContent = t;
+    partialTimeSel.appendChild(opt);
+  });
+
+  scopeSel.value = 'full';
+  partialWrap.style.display = 'none';
+  scopeSel.onchange = ()=>{
+    partialWrap.style.display = scopeSel.value === 'partial' ? 'flex' : 'none';
+  };
+
+  addBtn.onclick = ()=>{
+    const name = nameSel.value;
+    if(!name){ toast('Select a teacher first', true); return; }
+    const scope = scopeSel.value;
+    let partialType = '', time = '';
+    if(scope === 'partial'){
+      partialType = partialTypeSel.value;
+      time = partialTimeSel.value;
+      if(!time){ toast('Pick the time they arrive or leave', true); return; }
+    }
+    const note = noteInp.value.trim();
+    day[section] = day[section] || [];
+    day[section].push({name, scope, partialType, time, note, coveredBy:''});
+
+    // Track how often each teacher calls out (Call Outs section only —
+    // Requested Off is a planned absence, not a call-out).
+    if(section === 'callOuts'){
+      const staffEntry = staffRoster.find(s => s.name.toLowerCase() === name.toLowerCase());
+      if(staffEntry){
+        staffEntry.calloutCount = (staffEntry.calloutCount || 0) + 1;
+        persistRoster();
+      }
+    }
+
+    nameSel.value=''; scopeSel.value='full'; partialWrap.style.display='none';
+    partialTypeSel.value='afternoon'; partialTimeSel.value='';
+    noteInp.value='';
+    persist();
+    renderAll();
+    const scopeMsg = scope==='full' ? 'off (full day)' : `off ${partialType} (${partialType==='afternoon'?'leaves':'arrives'} ${time})`;
+    toast(`${name} marked ${scopeMsg} for ${dayLabelFull(currentDay)}`);
+  };
+}
+
+
+/* ---------- office personnel ---------- */
+function renderOffice(){
+  const day = weekData[currentDay];
+  const table = document.getElementById('officeTable');
+  table.innerHTML = '';
+  (day.officePersonnel||[]).forEach((p, idx)=>{
+    const tr = document.createElement('tr');
+    if(isAdmin){
+      const nameTd = document.createElement('td');
+      const nameInp = document.createElement('input');
+      nameInp.className = 'inline-input'; nameInp.value = p.name || '';
+      nameInp.style.fontWeight = '700';
+      nameInp.oninput = ()=>{ p.name = nameInp.value; };
+      nameInp.onblur = ()=> persist();
+      nameTd.appendChild(nameInp);
+
+      const schedTd = document.createElement('td');
+      const schedInp = document.createElement('input');
+      schedInp.className = 'inline-input'; schedInp.value = p.schedule || '';
+      schedInp.oninput = ()=>{ p.schedule = schedInp.value; };
+      schedInp.onblur = ()=> persist();
+      schedTd.appendChild(schedInp);
+
+      const rmTd = document.createElement('td');
+      const rm = document.createElement('button');
+      rm.className='remove-x'; rm.title='Remove';
+      rm.textContent='×';
+      rm.onclick = ()=>{ day.officePersonnel.splice(idx,1); persist(); renderOffice(); };
+      rmTd.appendChild(rm);
+
+      tr.appendChild(nameTd); tr.appendChild(schedTd); tr.appendChild(rmTd);
+    }else{
+      tr.innerHTML = `<td class="p-name">${esc(p.name)}</td><td>${esc(p.schedule)}</td>`;
+    }
+    table.appendChild(tr);
+  });
+  document.getElementById('officeAddBtn').parentElement.style.display = isAdmin ? 'flex' : 'none';
+}
+
+function renderBusSchedule(){
+  const day = weekData[currentDay];
+  day.busSchedule = day.busSchedule || { bus1: "", bus2: "" };
+  const el = document.getElementById('busScheduleBody');
+  el.innerHTML = '';
+
+  [["bus1","Bus 1"],["bus2","Bus 2"]].forEach(([key,label])=>{
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.alignItems = 'center';
+    row.style.gap = '8px';
+    row.style.padding = '6px 0';
+    row.style.borderBottom = '1px dashed var(--line)';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = label;
+    nameSpan.style.fontWeight = '700';
+    nameSpan.style.minWidth = '48px';
+    row.appendChild(nameSpan);
+
+    if(isAdmin){
+      const sel = document.createElement('select');
+      sel.className = 'inline-select';
+      sel.style.flex = '1';
+      const blank = document.createElement('option');
+      blank.value = ''; blank.textContent = 'Choose driver…';
+      sel.appendChild(blank);
+      getRosterNames().forEach(name=>{
+        const opt = document.createElement('option');
+        opt.value = name; opt.textContent = name;
+        if(name === day.busSchedule[key]) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.onchange = ()=>{
+        day.busSchedule[key] = sel.value;
+        persist();
+      };
+      row.appendChild(sel);
+    }else{
+      const val = document.createElement('span');
+      val.style.color = day.busSchedule[key] ? 'var(--ink)' : 'var(--ink-soft)';
+      val.style.fontStyle = day.busSchedule[key] ? 'normal' : 'italic';
+      val.textContent = day.busSchedule[key] || 'Unassigned';
+      row.appendChild(val);
+    }
+    el.appendChild(row);
+  });
+}
+document.getElementById('officeAddBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('officeNameInput');
+  const sched = document.getElementById('officeScheduleInput');
+  if(!name.value.trim()) return;
+  const day = weekData[currentDay];
+  day.officePersonnel = day.officePersonnel || [];
+  day.officePersonnel.push({name:name.value.trim(), schedule:sched.value.trim()});
+  name.value=''; sched.value='';
+  persist();
+  renderOffice();
+});
+
+/* ---------- events ---------- */
+document.getElementById('prevWeek').onclick = ()=>{
+  currentWeekStart.setDate(currentWeekStart.getDate()-7);
+  currentWeekStart = new Date(currentWeekStart);
+  loadWeek();
+};
+document.getElementById('nextWeek').onclick = ()=>{
+  currentWeekStart.setDate(currentWeekStart.getDate()+7);
+  currentWeekStart = new Date(currentWeekStart);
+  loadWeek();
+};
+
+document.getElementById('printBtn').onclick = ()=> window.print();
+
+function populateAdminNameDropdown(){
+  const sel = document.getElementById('adminNameInput');
+  sel.innerHTML = '';
+  Object.keys(ADMIN_USERS).forEach(name=>{
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    sel.appendChild(opt);
+  });
+}
+
+document.getElementById('loginBtn').onclick = ()=>{
+  populateAdminNameDropdown();
+  document.getElementById('loginModal').classList.add('show');
+  document.getElementById('loginError').style.display='none';
+  document.getElementById('passwordInput').value='';
+  document.getElementById('passwordInput').focus();
+};
+document.getElementById('cancelLogin').onclick = ()=> document.getElementById('loginModal').classList.remove('show');
+document.getElementById('confirmLogin').onclick = attemptLogin;
+document.getElementById('passwordInput').addEventListener('keydown', e=>{ if(e.key==='Enter') attemptLogin(); });
+function attemptLogin(){
+  const name = document.getElementById('adminNameInput').value;
+  const val = document.getElementById('passwordInput').value;
+  if(ADMIN_USERS.hasOwnProperty(name) && val === ADMIN_USERS[name]){
+    document.getElementById('loginModal').classList.remove('show');
+    setAdminMode(true, name);
+    toast(`Logged in as ${name}`);
+  }else{
+    document.getElementById('loginError').style.display='block';
+  }
+}
+document.getElementById('logoutBtn').onclick = ()=>{ setAdminMode(false); toast('Logged out'); };
+
+/* ---------- view read-only preview (temporary, same-session toggle) ---------- */
+let isPreviewing = false;
+let previewSavedAdminName = "";
+
+document.getElementById('previewBtn').onclick = ()=>{
+  previewSavedAdminName = currentAdminName;
+  isPreviewing = true;
+  setAdminMode(false);
+  document.getElementById('loginBtn').style.display = 'none';
+  document.getElementById('returnAdminBtn').style.display = 'inline-flex';
+  document.getElementById('modePill').innerHTML = '<span class="dot"></span>Previewing — Read Only';
+  document.getElementById('modePill').className = 'pill pill-view';
+  toast('Viewing as a teacher would — click "Return to Admin" to switch back');
+};
+document.getElementById('returnAdminBtn').onclick = ()=>{
+  isPreviewing = false;
+  const name = previewSavedAdminName;
+  previewSavedAdminName = '';
+  setAdminMode(true, name);
+  document.getElementById('returnAdminBtn').style.display = 'none';
+  toast(`Back to Admin Mode — ${name}`);
+};
+document.getElementById('saveBtn').onclick = ()=> persist(true);
+
+document.getElementById('dupBtn').onclick = ()=>{
+  copyFromDay = currentDay;
+  document.getElementById('copyFromLabel').textContent = dayLabelFull(currentDay);
+  document.getElementById('copyDayTarget').value = '';
+  const box = document.getElementById('copyDayOptions');
+  box.innerHTML = '';
+  DAYS.filter(d=>d.key!==currentDay).forEach(d=>{
+    const b = document.createElement('button');
+    b.className = 'btn btn-outline btn-sm';
+    b.textContent = d.full;
+    b.onclick = ()=>{
+      weekData[d.key] = JSON.parse(JSON.stringify(weekData[copyFromDay]));
+      persist(true);
+      renderAll();
+      document.getElementById('copyModal').classList.remove('show');
+      toast(`Copied ${dayLabelFull(copyFromDay)} → ${d.full}`);
+    };
+    box.appendChild(b);
+  });
+  document.getElementById('copyModal').classList.add('show');
+};
+document.getElementById('cancelCopy').onclick = ()=> document.getElementById('copyModal').classList.remove('show');
+document.getElementById('confirmCopyDayDate').onclick = ()=>{
+  const val = document.getElementById('copyDayTarget').value;
+  if(!val){ toast('Pick a date first', true); return; }
+  const targetDate = new Date(val + 'T00:00:00');
+  const targetMonday = getMonday(targetDate);
+  const targetWeekKey = isoWeekKey(targetMonday);
+  const dayIndex = Math.round((targetDate - targetMonday) / (1000*60*60*24));
+  if(dayIndex < 0 || dayIndex > 4){
+    toast('Pick a weekday (Mon–Fri) — weekends aren\'t tracked', true);
+    return;
+  }
+  const targetDayKey = DAYS[dayIndex].key;
+  const sourceDayData = JSON.parse(JSON.stringify(weekData[copyFromDay]));
+  const finish = ()=>{
+    document.getElementById('copyModal').classList.remove('show');
+    toast(`Copied ${dayLabelFull(copyFromDay)} → ${DAYS[dayIndex].full}, ${fmtDate(targetDate)}`);
+    if(targetWeekKey === weekDocId()) renderAll();
+  };
+  if(targetWeekKey === weekDocId()){
+    // Same week already loaded in memory — update directly.
+    weekData[targetDayKey] = sourceDayData;
+    persist(true);
+    finish();
+  }else if(useFirestore){
+    db.collection('goddard-schedules').doc(targetWeekKey).get().then(snap=>{
+      const existing = snap.exists ? normalizeWeek(snap.data()) : emptyWeek();
+      existing[targetDayKey] = sourceDayData;
+      return db.collection('goddard-schedules').doc(targetWeekKey).set(existing);
+    }).then(finish).catch(err=>{ console.error(err); toast('Copy failed — check connection', true); });
+  }else{
+    let existing;
+    try{
+      const raw = safeStorage.getItem('goddard-schedule-'+targetWeekKey);
+      existing = raw ? normalizeWeek(JSON.parse(raw)) : emptyWeek();
+    }catch(e){ existing = emptyWeek(); }
+    existing[targetDayKey] = sourceDayData;
+    safeStorage.setItem('goddard-schedule-'+targetWeekKey, JSON.stringify(existing));
+    finish();
+  }
+};
+
+/* ---------- copy week to week ---------- */
+document.getElementById('dupWeekBtn').onclick = ()=>{
+  document.getElementById('copyWeekFromLabel').textContent = document.getElementById('weekLabel').textContent;
+  document.getElementById('copyWeekTarget').value = '';
+  document.getElementById('copyWeekModal').classList.add('show');
+};
+document.getElementById('cancelCopyWeek').onclick = ()=> document.getElementById('copyWeekModal').classList.remove('show');
+document.getElementById('confirmCopyWeek').onclick = ()=>{
+  const val = document.getElementById('copyWeekTarget').value;
+  if(!val){ toast('Pick a date in the destination week first', true); return; }
+  const targetMonday = getMonday(new Date(val + 'T00:00:00'));
+  const targetKey = isoWeekKey(targetMonday);
+  if(targetKey === weekDocId()){ toast('That\'s the week you\'re already viewing', true); return; }
+  const dataCopy = JSON.parse(JSON.stringify(weekData));
+  if(useFirestore){
+    db.collection('goddard-schedules').doc(targetKey).set(dataCopy)
+      .then(()=>{
+        toast(`Week copied to the week of ${fmtDate(targetMonday)}`);
+        document.getElementById('copyWeekModal').classList.remove('show');
+      })
+      .catch(err=>{ console.error(err); toast('Copy failed — check connection', true); });
+  }else{
+    safeStorage.setItem('goddard-schedule-'+targetKey, JSON.stringify(dataCopy));
+    toast(`Week copied to the week of ${fmtDate(targetMonday)} (local)`);
+    document.getElementById('copyWeekModal').classList.remove('show');
+  }
+};
+
+document.getElementById('undoDayBtn').onclick = ()=> undoLastScheduleChange();
+
+/* ---------- manage staff modal ---------- */
+document.getElementById('staffBtn').onclick = ()=>{
+  renderStaffModal();
+  updateStaffUndoBtn();
+  document.getElementById('staffModal').classList.add('show');
+};
+document.getElementById('closeStaffModal').onclick = ()=> document.getElementById('staffModal').classList.remove('show');
+document.getElementById('undoStaffBtn').onclick = ()=> undoStaffRoster();
+
+function renderStaffModal(){
+  const list = document.getElementById('staffList');
+  if(!list) return;
+  list.innerHTML = '';
+  if(staffRoster.length===0){
+    list.innerHTML = '<p class="panel-empty">No staff on the roster yet.</p>';
+    return;
+  }
+  const sorted = staffRoster.slice().sort((a,b)=> a.name.localeCompare(b.name));
+  sorted.forEach(personSnapshot=>{
+    const personName = personSnapshot.name;
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.alignItems = 'center';
+    row.style.gap = '8px';
+    row.style.padding = '8px 0';
+    row.style.borderBottom = '1px dashed var(--line)';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = personName;
+    nameSpan.style.fontWeight = '700';
+    nameSpan.style.flex = '1';
+    row.appendChild(nameSpan);
+
+    const countWrap = document.createElement('div');
+    countWrap.style.display = 'flex';
+    countWrap.style.alignItems = 'center';
+    countWrap.style.gap = '4px';
+
+    const minusBtn = document.createElement('button');
+    minusBtn.className = 'remove-x';
+    minusBtn.textContent = '–';
+    minusBtn.title = 'Decrease call-out count';
+    minusBtn.onclick = ()=>{
+      snapshotStaffRoster();
+      const current = staffRoster.find(s => s.name === personName);
+      if(current) current.calloutCount = Math.max(0, (current.calloutCount||0) - 1);
+      persistRoster(); renderStaffModal();
+    };
+    countWrap.appendChild(minusBtn);
+
+    const countLabel = document.createElement('span');
+    countLabel.style.minWidth = '86px';
+    countLabel.style.textAlign = 'center';
+    countLabel.style.fontSize = '12px';
+    countLabel.style.color = 'var(--ink-soft)';
+    countLabel.textContent = `${personSnapshot.calloutCount||0} call-out${(personSnapshot.calloutCount||0)===1?'':'s'}`;
+    countWrap.appendChild(countLabel);
+
+    const plusBtn = document.createElement('button');
+    plusBtn.className = 'remove-x';
+    plusBtn.textContent = '+';
+    plusBtn.title = 'Increase call-out count';
+    plusBtn.onclick = ()=>{
+      snapshotStaffRoster();
+      const current = staffRoster.find(s => s.name === personName);
+      if(current) current.calloutCount = (current.calloutCount||0) + 1;
+      persistRoster(); renderStaffModal();
+    };
+    countWrap.appendChild(plusBtn);
+
+    row.appendChild(countWrap);
+
+    const rm = document.createElement('button');
+    rm.className = 'remove-x';
+    rm.textContent = '×';
+    rm.title = 'Remove from staff';
+    rm.onclick = ()=>{
+      snapshotStaffRoster();
+      staffRoster = staffRoster.filter(s => s.name !== personName);
+      persistRoster(); renderStaffModal(); renderAll();
+      toast(`${personName} removed from staff`);
+    };
+    row.appendChild(rm);
+
+    list.appendChild(row);
+  });
+}
+document.getElementById('addStaffBtn').onclick = ()=>{
+  const input = document.getElementById('newStaffName');
+  const name = input.value.trim();
+  if(!name){ toast('Enter a name first', true); return; }
+  if(staffRoster.some(s => s.name.toLowerCase() === name.toLowerCase())){
+    toast('That teacher is already on staff', true); return;
+  }
+  snapshotStaffRoster();
+  staffRoster.push({name, calloutCount:0});
+  persistRoster();
+  input.value = '';
+  renderStaffModal();
+  renderAll();
+  toast(`${name} added to staff`);
+};
+document.getElementById('newStaffName').addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ e.preventDefault(); document.getElementById('addStaffBtn').click(); }
+});
+
+/* ---------- my notes modal ---------- */
+document.getElementById('notesBtn').onclick = ()=>{
+  document.getElementById('myNoteTextarea').value = myNoteText;
+  document.getElementById('noteSavedTag').textContent = '';
+  document.getElementById('notesModal').classList.add('show');
+};
+document.getElementById('closeNotesModal').onclick = ()=> document.getElementById('notesModal').classList.remove('show');
+document.getElementById('myNoteTextarea').addEventListener('input', (e)=>{
+  myNoteText = e.target.value;
+  clearTimeout(noteSaveTimer);
+  document.getElementById('noteSavedTag').textContent = 'Saving…';
+  noteSaveTimer = setTimeout(()=>{
+    saveMyNote();
+    document.getElementById('noteSavedTag').textContent = 'Saved';
+  }, 500);
+});
+document.getElementById('clearNoteBtn').onclick = ()=>{
+  myNoteText = '';
+  document.getElementById('myNoteTextarea').value = '';
+  saveMyNote();
+  document.getElementById('noteSavedTag').textContent = 'Cleared';
+};
+document.getElementById('deleteNoteBtn').onclick = ()=>{
+  myNoteText = '';
+  saveMyNote();
+  document.getElementById('notesModal').classList.remove('show');
+  toast('Note deleted');
+};
+
+[document.getElementById('loginModal'), document.getElementById('copyModal'), document.getElementById('copyWeekModal'), document.getElementById('staffModal'), document.getElementById('notesModal')].forEach(overlay=>{
+  overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.classList.remove('show'); });
+});
+
+/* ---------- print: scale the schedule to fill exactly one portrait page ----------
+   Uses CSS zoom to shrink/grow the content to fit the page, plus a fixed-size
+   clipping box as a safety net so even if the scale calculation is slightly
+   off, nothing spills onto a second page. */
+function computePrintScale(){
+  const wrap = document.querySelector('.wrap');
+  const clip = document.getElementById('printClip');
+  const header = document.querySelector('.print-header');
+  if(!wrap || !clip) return;
+
+  // Reset first, then force a synchronous reflow so measurements below
+  // reflect the true unscaled size (avoids stale layout from a prior print).
+  wrap.style.zoom = 1;
+  clip.style.width = '';
+  clip.style.height = '';
+  clip.style.overflow = '';
+  void wrap.offsetHeight;
+
+  const marginIn = 8/25.4; // matches the 8mm body padding set in print CSS
+  const availWidthPx = (8.5 - 2*marginIn) * 96;
+  const headerHeightPx = header ? header.offsetHeight + 10 : 0;
+  const availHeightPx = (11 - 2*marginIn) * 96 - headerHeightPx;
+
+  const naturalWidth = wrap.scrollWidth;
+  const naturalHeight = wrap.scrollHeight;
+
+  if(naturalWidth > 0 && naturalHeight > 0){
+    // Stretch to fill the page whenever there's room — this is the normal
+    // case for most days. Only a genuinely packed day (many rooms, lots
+    // of absence/conflict flags) will need to shrink at all, and even
+    // then it won't go past a readable floor. The hard clip below is the
+    // real one-page guarantee, so it's safe to prioritize a full, large
+    // page here rather than shrinking pre-emptively to be "safe."
+    let scale = Math.min(availWidthPx/naturalWidth, availHeightPx/naturalHeight);
+    scale = Math.max(0.75, Math.min(scale, 2.0));
+    wrap.style.zoom = scale;
+  }
+  // Safety net: clip the printable area to exactly one page's dimensions,
+  // so even a slightly-off scale calculation can't push a stray second page.
+  clip.style.width = availWidthPx + 'px';
+  clip.style.height = availHeightPx + 'px';
+  clip.style.overflow = 'hidden';
+}
+window.addEventListener('beforeprint', computePrintScale);
+window.addEventListener('afterprint', ()=>{
+  const wrap = document.querySelector('.wrap');
+  const clip = document.getElementById('printClip');
+  if(wrap) wrap.style.zoom = 1;
+  if(clip){ clip.style.width = ''; clip.style.height = ''; clip.style.overflow = ''; }
+});
+// Some browsers (notably ones without reliable beforeprint firing) don't
+// give JS a chance to run before the print snapshot is taken, so also
+// compute the scale right when the Print button itself is clicked. This
+// runs a beat before window.print() and beforeprint fires again anyway,
+// but guarantees at least one accurate pass.
+window.matchMedia && window.matchMedia('print').addListener(mql=>{
+  if(mql.matches) computePrintScale();
+});
+
+/* ---------- init ---------- */
+window.addEventListener('DOMContentLoaded', ()=>{
+  initFirebase();
+  if(safeStorage.sessionGet('goddard-admin')==='1'){
+    isAdmin = true;
+    currentAdminName = safeStorage.sessionGet('goddard-admin-name') || '';
+  }
+  loadRoster();
+  loadWeek();
+  setAdminMode(isAdmin, currentAdminName);
+});
+</script>
+</body>
+</html>
