@@ -531,7 +531,10 @@
       <h3>Support / Availability</h3>
       <ul class="panel-list" id="list-support"></ul>
       <div class="panel-add no-print" data-section="support">
-        <input type="text" placeholder="Madison — 7:30-1:30" class="add-input">
+        <select class="inline-select add-support-select" style="flex:1;max-width:180px;">
+          <option value="">— Quick add support staff —</option>
+        </select>
+        <input type="text" placeholder="Or type: Madison — 7:30-1:30" class="add-input">
         <button class="btn btn-outline btn-sm add-btn">+</button>
       </div>
     </div>
@@ -608,12 +611,15 @@
 </div>
 
 <div class="modal-overlay no-print" id="staffModal">
-  <div class="modal" style="max-width:480px;">
+  <div class="modal" style="max-width:520px;">
     <h3>Manage Staff</h3>
-    <p>Add or remove teachers, and see how often each has called out. Call-out counts increase automatically whenever an admin logs a Call Out for that person.</p>
+    <p>Add or remove teachers and support staff. Call-out counts increase automatically when an admin logs a Call Out. Support staff appear in coverage dropdowns and can be added to the daily Support list.</p>
     <div id="staffList" style="max-height:320px;overflow:auto;margin-bottom:14px;"></div>
-    <div style="display:flex;gap:6px;">
-      <input type="text" id="newStaffName" placeholder="New teacher name" style="flex:1;margin-bottom:0;">
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <input type="text" id="newStaffName" placeholder="New name" style="flex:1;min-width:140px;margin-bottom:0;">
+      <label style="display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;">
+        <input type="checkbox" id="newStaffIsSupport"> Support staff
+      </label>
       <button class="btn btn-gold btn-sm" id="addStaffBtn">+ Add</button>
     </div>
     <div class="modal-actions">
@@ -1564,6 +1570,7 @@ function absenceAdminBar(day, av, shift){
     sel.onchange = ()=>{
       abs.coveredBy = sel.value;
       persistAbsenceChange(day, abs);
+      applyAbsenceReplacement(day, abs);
       persist();
       renderAll();
     };
@@ -1683,8 +1690,10 @@ function parseTimeToMinutes(str){
 /* ---------- double-booking check ----------
    Scans every classroom's Teacher Schedule shifts for the day and flags
    any teacher who's scheduled in two different rooms with overlapping
-   times. Returns which specific shifts are involved (so they can be
-   flagged right on the grid) and a plain-language list for the banner. */
+   times. Bus schedule and Support / Availability are intentionally
+   excluded from this count — only actual classroom shifts are checked.
+   Returns which specific shifts are involved (so they can be flagged
+   right on the grid) and a plain-language list for the banner. */
 function computeDoubleBookings(day, absenceMap){
   const entries = [];
   CLASSROOMS.forEach(c=>{
@@ -1789,6 +1798,31 @@ function persistAbsenceChange(day, abs){
     name: abs.name, scope: abs.scope, partialType: abs.partialType, time: abs.time, note: abs.note, coveredBy: abs.coveredBy
   };
 }
+
+// When someone is requested off or calls out (full day) and a cover person
+// is assigned, automatically remove them from that day's classroom shifts
+// and replace with the cover person. Also updates any break-cover references.
+// Bus schedule and Support list are left alone (excluded from classroom counts).
+function applyAbsenceReplacement(day, abs){
+  if(!abs || !abs.name || abs.scope !== 'full') return;
+  if(!abs.coveredBy || abs.coveredBy === NO_COVERAGE_NEEDED) return;
+  const absentKey = abs.name.trim().toLowerCase();
+  const coverName = abs.coveredBy.trim();
+  CLASSROOMS.forEach(c=>{
+    const room = day.classrooms[c.name];
+    if(!room || !room.shifts) return;
+    room.shifts.forEach(s=>{
+      if(s.name && s.name.trim().toLowerCase() === absentKey){
+        if(!s._originalName) s._originalName = s.name;
+        s.name = coverName;
+      }
+      if(s.breakCoverName && s.breakCoverName.trim().toLowerCase() === absentKey){
+        if(!s._originalBreakCover) s._originalBreakCover = s.breakCoverName;
+        s.breakCoverName = coverName;
+      }
+    });
+  });
+}
 function shiftHasUnresolvedAlert(day, absenceMap, shift){
   if(!shift.name) return false;
   const abs = absenceMap[shift.name.trim().toLowerCase()];
@@ -1847,6 +1881,26 @@ function renderLists(){
     box.style.display = isAdmin ? 'flex' : 'none';
     const input = box.querySelector('.add-input');
     const btn = box.querySelector('.add-btn');
+    const supportSel = box.querySelector('.add-support-select');
+
+    if(supportSel && section === 'support'){
+      const current = supportSel.value;
+      supportSel.innerHTML = '<option value="">— Quick add support staff —</option>';
+      staffRoster.filter(s => s.isSupport).forEach(s=>{
+        const opt = document.createElement('option');
+        opt.value = s.name; opt.textContent = s.name;
+        supportSel.appendChild(opt);
+      });
+      if(current) supportSel.value = current;
+      supportSel.onchange = ()=>{
+        if(supportSel.value){
+          input.value = supportSel.value;
+          supportSel.value = '';
+          input.focus();
+        }
+      };
+    }
+
     btn.onclick = ()=>{
       const val = input.value.trim();
       if(!val) return;
@@ -1943,6 +1997,7 @@ function renderAbsenceSection(section, day){
       sel.onchange = ()=>{
         abs.coveredBy = sel.value;
         rawItems[idx] = {name:abs.name, scope:abs.scope, partialType:abs.partialType, time:abs.time, note:abs.note, coveredBy:abs.coveredBy};
+        applyAbsenceReplacement(day, abs);
         persist(); renderAll();
       };
       statusRow.appendChild(sel);
@@ -2011,6 +2066,12 @@ function wireAbsenceForm(box, day){
     const note = noteInp.value.trim();
     day[section] = day[section] || [];
     day[section].push({name, scope, partialType, time, note, coveredBy:''});
+
+    // Immediately apply full-day removal/replacement if coverage is already known
+    // (normally coverage is assigned after, but this keeps the logic in one place).
+    if(scope === 'full'){
+      // no coveredBy yet — the replacement will run when coverage is assigned
+    }
 
     // Track how often each teacher calls out (Call Outs section only —
     // Requested Off is a planned absence, not a call-out).
@@ -2324,9 +2385,9 @@ function renderStaffModal(){
     row.style.borderBottom = '1px dashed var(--line)';
 
     const nameSpan = document.createElement('span');
-    nameSpan.textContent = personName;
     nameSpan.style.fontWeight = '700';
     nameSpan.style.flex = '1';
+    nameSpan.innerHTML = esc(personName) + (personSnapshot.isSupport ? ' <span style="font-size:10px;font-weight:600;color:var(--gold-dim);background:#fdf6e8;padding:1px 6px;border-radius:4px;">SUPPORT</span>' : '');
     row.appendChild(nameSpan);
 
     const countWrap = document.createElement('div');
@@ -2388,15 +2449,17 @@ document.getElementById('addStaffBtn').onclick = ()=>{
   const name = input.value.trim();
   if(!name){ toast('Enter a name first', true); return; }
   if(staffRoster.some(s => s.name.toLowerCase() === name.toLowerCase())){
-    toast('That teacher is already on staff', true); return;
+    toast('That person is already on staff', true); return;
   }
+  const isSupport = document.getElementById('newStaffIsSupport').checked;
   snapshotStaffRoster();
-  staffRoster.push({name, calloutCount:0});
+  staffRoster.push({name, calloutCount:0, isSupport: !!isSupport});
   persistRoster();
   input.value = '';
+  document.getElementById('newStaffIsSupport').checked = false;
   renderStaffModal();
   renderAll();
-  toast(`${name} added to staff`);
+  toast(`${name} added to staff${isSupport ? ' (support)' : ''}`);
 };
 document.getElementById('newStaffName').addEventListener('keydown', e=>{
   if(e.key==='Enter'){ e.preventDefault(); document.getElementById('addStaffBtn').click(); }
